@@ -10,8 +10,14 @@
 //	for {
 //		draw(t.Screen().Region()) // everything, every time
 //		if err := t.Flush(); err != nil { ... }
-//		if ev := t.Wait(); ev.Is('q') { return }
+//		switch ev := t.Wait(); {
+//		case ev.Is('q'), ev.IsCtrl('c'), ev.Kind == yaktui.EventQuit:
+//			return
+//		}
 //	}
+//
+// Always leave the loop on EventQuit: from then on Wait returns it at once,
+// every time. Ctrl-C is a key like any other and does not end the program.
 //
 // See docs/DESIGN.md for how it works and why.
 package yaktui
