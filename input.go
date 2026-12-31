@@ -30,7 +30,7 @@ type Event struct {
 	Final  bool // last piece of a paste
 	Rune   rune // for KeyRune
 	X, Y   int
-	Text   []byte // valid until the next call to Term.Wait
+	Text   []byte // valid until the next Wait, WaitUntil or Poll
 }
 
 // Is reports whether ev is the character r without Ctrl, Alt or Super. Comparing

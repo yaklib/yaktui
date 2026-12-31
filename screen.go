@@ -1,6 +1,7 @@
 package yaktui
 
 import (
+	"bytes"
 	"strconv"
 	"unicode/utf8"
 
@@ -42,6 +43,23 @@ func NewScreen(w, h int) *Screen {
 
 // Size returns the width and height in cells.
 func (s *Screen) Size() (w, h int) { return s.w, s.h }
+
+// String returns the text that was drawn, one line per row, without styles and
+// trailing spaces. It is for tests and for looking at a screen without a
+// terminal.
+func (s *Screen) String() string {
+	var b []byte
+	for y := range s.h {
+		start := len(b)
+		for _, c := range s.row(s.back, y) {
+			if c.glyph != 0 {
+				b = s.clusters.append(b, c.glyph)
+			}
+		}
+		b = append(b[:start+len(bytes.TrimRight(b[start:], " "))], '\n')
+	}
+	return string(b)
+}
 
 // Resize changes the size. The screen becomes blank and is sent in full by the
 // next frame.
@@ -123,7 +141,7 @@ func (s *Screen) put(row []cell, x, y int, c cell) {
 // text draws text from x to the right, as far as it is in [lo, hi), and returns
 // the column after it.
 func (s *Screen) text(x, lo, hi, y int, text string, st StyleID) int {
-	if hi = min(hi, s.w); y >= s.h {
+	if hi = min(hi, s.w); y < 0 || y >= s.h {
 		return x
 	}
 	st = s.known(st)
@@ -131,7 +149,8 @@ func (s *Screen) text(x, lo, hi, y int, text string, st StyleID) int {
 	space := s.space(st)
 	for i := 0; i < len(text) && x < hi; {
 		// ASCII not followed by a possible combining mark is its own cluster.
-		if b := text[i]; b < utf8.RuneSelf && (i+1 == len(text) || text[i+1] < utf8.RuneSelf) {
+		// Control characters always are.
+		if b := text[i]; b < utf8.RuneSelf && (i+1 == len(text) || text[i+1] < utf8.RuneSelf || control(b)) {
 			c := cell{uint32(b), uint32(st)}
 			if b <= ' ' || b == 0x7F {
 				c = space
@@ -152,6 +171,8 @@ func (s *Screen) text(x, lo, hi, y int, text string, st StyleID) int {
 	}
 	return x
 }
+
+func control(b byte) bool { return b < ' ' || b == 0x7F }
 
 func (s *Screen) cluster(row []cell, x, lo, hi, y int, cl string, w int, st StyleID) int {
 	if r, n := utf8.DecodeRuneInString(cl); w <= 0 {
@@ -202,7 +223,7 @@ func (s *Screen) char(x, y int, b byte, st StyleID) {
 
 // fill draws spaces from x to end.
 func (s *Screen) fill(x, end, y int, st StyleID) {
-	if y >= s.h {
+	if y < 0 || y >= s.h {
 		return
 	}
 	space := s.space(s.known(st))

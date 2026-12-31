@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>yaktui 속을 한 줄씩</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f7f7f4; --panel: #ffffff; --text: #1f2421; --soft: #59615c; --line: #d9ddd8;
+  --accent: #0b6b57; --on-accent: #ffffff; --mark: #ffe08a; --code: #eceeea;
+  --t-bg: #15191a; --t-text: #d7dcd9; --t-dim: #8b9692; --t-line: #262d2e;
+  --t-green: #6fdc9a; --t-red: #ff8f87; --t-amber: #ffc857; --t-change: #5a4a12;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111414; --panel: #1a1f1f; --text: #e4e8e5; --soft: #a3ada8; --line: #303837;
+    --accent: #58c9a9; --on-accent: #08201a; --mark: #5a4a12; --code: #252b2a;
+    --t-bg: #0a0d0d; --t-line: #1d2323;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.75 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+main { max-width: 46rem; margin: 0 auto; padding: 3.5rem 1.25rem 5rem; }
+h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); line-height: 1.25; margin: 0 0 1rem; text-wrap: balance; }
+h2 { font-size: 1.5rem; line-height: 1.35; margin: 4rem 0 .75rem; text-wrap: balance; }
+h3 { font-size: 1.05rem; margin: 1.75rem 0 .25rem; }
+p { margin: .75rem 0; }
+.lead { font-size: 1.15rem; color: var(--soft); }
+a { color: var(--accent); }
+nav ol { margin: 1.5rem 0 0; padding: 1rem 1rem 1rem 2.5rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+code, pre, .term, .bytes { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "D2Coding", monospace; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: var(--t-bg); color: var(--t-text); padding: 1rem; border-radius: 10px; overflow-x: auto; font-size: .85rem; line-height: 1.65; }
+pre code { background: none; padding: 0; font-size: 1em; }
+pre .c { color: var(--t-dim); }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; vertical-align: top; padding: .6rem .75rem .6rem 0; border-bottom: 1px solid var(--line); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+.demo { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem; margin: 1.5rem 0; }
+.demo > h3 { margin-top: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0 0; }
+button { font: inherit; font-size: .95rem; padding: .45rem .9rem; border-radius: 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; touch-action: manipulation; }
+button.main { background: var(--accent); color: var(--on-accent); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cap { font-size: .9rem; color: var(--soft); margin: 0 0 .35rem; }
+.note { border-top: 1px solid var(--line); margin-top: 4rem; padding-top: 1rem; font-size: .92rem; color: var(--soft); }
+main { max-width: 74rem; }
+main > p, main > ul, main > nav, main > .scroll, main > pre, main > h1 { max-width: 48rem; }
+h3 { font-size: 1.2rem; margin: 2.5rem 0 .5rem; }
+.demo > h3 { font-size: 1.05rem; }
+.walk { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; margin: 1.25rem 0 1.75rem; overflow: hidden; }
+.walk h4 { margin: 0; padding: .7rem 1rem; font-size: 1rem; }
+.walk small { color: var(--soft); font-weight: 400; margin-left: .5rem; }
+.row { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); border-top: 1px solid var(--line); }
+.row pre { margin: 0; border-radius: 0; padding: .7rem 1rem; font-size: .8rem; line-height: 1.6; tab-size: 2; white-space: pre-wrap; }
+.row p { margin: 0; padding: .6rem 1rem; font-size: .95rem; line-height: 1.65; }
+pre i { font-style: normal; color: var(--t-dim); }
+#p-grid { display: grid; grid-template-columns: 5.5rem repeat(17, minmax(0, 1.6rem)); row-gap: 2px; margin-top: 1rem; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .9rem; line-height: 1.8; }
+#p-grid span { background: var(--t-bg); color: var(--t-text); text-align: center; overflow: hidden; }
+#p-grid .name { background: none; color: var(--soft); text-align: left; font: .85rem/2.1 system-ui, sans-serif; white-space: nowrap; }
+#p-grid .num { background: none; color: var(--soft); font-size: .7rem; }
+#p-grid .dirty { background: var(--accent); height: .35rem; border-radius: 2px; }
+#p-grid .none { background: none; height: .35rem; }
+#p-grid .diff { background: var(--t-change); }
+#p-grid .green { color: var(--t-green); }
+#p-code { margin: 1rem 0 0; min-height: 3.6em; white-space: pre-wrap; }
+#p-say { min-height: 5.4em; margin: .75rem 0 0; }
+.facts { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; margin: .75rem 0 0; font-size: .95rem; }
+.facts dt { color: var(--soft); display: inline; }
+.facts dd { display: inline; margin: 0 0 0 .4rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 52rem) { .row { grid-template-columns: 1fr; } }
+@media (max-width: 38rem) { #p-grid { grid-template-columns: repeat(17, minmax(0, 1fr)); font-size: .75rem; } #p-grid .name { grid-column: 1 / -1; } #p-say { min-height: 8.5em; } }
+td code { white-space: nowrap; }
+.demo { max-width: 48rem; }
+#p-code { tab-size: 2; }
+@media (max-width: 38rem) { table { min-width: 30rem; } }
+</style>
+</head>
+<body>
+<main>
+<h1>yaktui 속을 한 줄씩</h1>
+<p class="lead">키를 하나 누르면 yaktui는 터미널로 4바이트를 보냅니다. 이 글은 그 4바이트가 만들어지는 길을 코드 한 줄씩 따라갑니다.</p>
+<p><a href="guide.html">guide.html</a>에서 셀, 두 화면의 비교, 스크롤, 대기가 무엇인지 보았다면 읽을 수 있습니다. Go는 함수와 구조체를 읽을 수 있을 정도면 됩니다. 어려운 문법은 나올 때 설명합니다.</p>
+<ul>
+<li><strong>왼쪽은 실제 소스 코드</strong>이고 오른쪽은 그 줄의 설명입니다. 화면이 좁으면 코드 아래에 설명이 나옵니다.</li>
+<li><strong>나오는 바이트와 숫자는 실제로 실행해서 기록한 것</strong>입니다.</li>
+<li><code>ESC</code>는 <code>0x1b</code> 한 바이트입니다. <code>ESC[3;2H</code>처럼 이어 쓰면 터미널에 보내는 명령입니다.</li>
+</ul>
+<nav aria-label="목차"><ol>
+<li><a href="#tour">키 하나가 지나가는 길</a></li>
+<li><a href="#api">API는 왜 이렇게 생겼나</a></li>
+<li><a href="#memory">무엇을 기억하고 있나</a></li>
+<li><a href="#put">글자가 셀이 되기까지</a></li>
+<li><a href="#encode">셀이 바이트가 되기까지</a></li>
+<li><a href="#scroll">줄이 밀린 것을 알아내기</a></li>
+<li><a href="#term">잠들고 깨어나기</a></li>
+<li><a href="#input">바이트가 이벤트가 되기까지</a></li>
+<li><a href="#rules">약속과 함정</a></li>
+</ol></nav>
+
+<h2 id="tour">1. 키 하나가 지나가는 길</h2>
+<p>숫자 하나를 세는 작은 앱을 씁니다. <code>+</code>를 누르면 1이 늘어납니다. 화면은 가로 24칸, 세로 4칸입니다.</p>
+<pre>0 | + to count, q to quit
+1 |
+2 | 개수          0
+3 |</pre>
+<p>0행은 반전된 제목 줄이고, 숫자는 2행 15열에 있습니다. 행과 열은 0부터 셉니다.</p>
+<p><code>+</code>를 누르면 일어나는 일은 이렇습니다.</p>
+<div class="scroll"><table><thead><tr><th>순서</th><th>하는 일</th><th>값</th><th>담당</th></tr></thead><tbody>
+<tr><td>1</td><td>터미널이 키를 바이트로 보냄</td><td><code>2b</code> 한 바이트</td><td>터미널</td></tr>
+<tr><td>2</td><td>자고 있던 <code>Wait</code>이 깨어나 읽음</td><td><code>buf = "+"</code></td><td><code>term.go</code></td></tr>
+<tr><td>3</td><td>바이트를 이벤트로 해석</td><td><code>Event{Kind: EventKey, Rune: '+'}</code></td><td><code>input.go</code></td></tr>
+<tr><td>4</td><td>앱이 상태를 바꾸고 전부 다시 그림</td><td><code>count = 1</code></td><td>앱, <code>region.go</code></td></tr>
+<tr><td>5</td><td>이전 화면과 비교</td><td>다른 셀은 15열 하나</td><td><code>screen.go</code></td></tr>
+<tr><td>6</td><td>차이를 명령으로 바꿈</td><td><code>ESC[D</code> 와 <code>1</code>, 모두 4바이트</td><td><code>screen.go</code></td></tr>
+<tr><td>7</td><td>한 번에 쓰고 다시 잠</td><td><code>write</code> 한 번</td><td><code>term.go</code></td></tr>
+</tbody></table></div>
+<p>4~7번에서 메모리 안의 값이 어떻게 변하는지 한 단계씩 볼 수 있습니다. 지금 다 이해되지 않아도 됩니다. 5장까지 읽고 다시 돌아와 보세요.</p>
+<section class="demo" aria-labelledby="p-title">
+<h3 id="p-title">한 단계씩: 0이 1이 될 때의 2행</h3>
+<div id="p-grid" role="img"></div>
+<pre id="p-code"></pre>
+<dl class="facts">
+<div><dt>바뀐 범위</dt><dd id="p-dirty"></dd></div>
+<div><dt>커서 열</dt><dd id="p-x"></dd></div>
+<div><dt>펜</dt><dd>초록</dd></div>
+<div><dt>모은 바이트</dt><dd id="p-out"></dd></div>
+</dl>
+<p id="p-say" aria-live="polite"></p>
+<div class="controls"><button id="p-prev">이전</button><button class="main" id="p-next">다음</button><span id="p-count"></span></div>
+</section>
+
+<h2 id="api">2. API는 왜 이렇게 생겼나</h2>
+<p>앱이 알아야 하는 것은 다섯 가지입니다.</p>
+<div class="scroll"><table><thead><tr><th>이름</th><th>무엇</th><th>주로 쓰는 것</th></tr></thead><tbody>
+<tr><td><code>Term</code></td><td>터미널. 열고, 보내고, 기다립니다.</td><td><code>Open</code> <code>Close</code> <code>Screen</code> <code>Flush</code> <code>Wait</code> <code>Wake</code></td></tr>
+<tr><td><code>Region</code></td><td>화면의 네모난 구역</td><td><code>W</code> <code>H</code> <code>SplitTop</code> <code>SplitLeft</code> <code>Sub</code> <code>Line</code> <code>Fill</code> <code>ShowCursor</code> <code>Local</code></td></tr>
+<tr><td><code>Line</code></td><td>구역 안의 한 줄. 왼쪽부터 써 나갑니다.</td><td><code>Text</code> <code>Left</code> <code>Right</code> <code>Int</code> <code>Fixed</code> <code>Bytes</code> <code>Style</code> <code>Fill</code></td></tr>
+<tr><td><code>Style</code></td><td>색과 굵기 같은 모양</td><td><code>Style{...}.ID()</code></td></tr>
+<tr><td><code>Event</code></td><td>일어난 일 하나</td><td><code>Kind</code> <code>Key</code> <code>Rune</code> <code>Mod</code> <code>Is</code> <code>IsCtrl</code></td></tr>
+</tbody></table></div>
+<p><code>Screen</code>은 이 뒤에서 일하는 엔진입니다. 앱은 보통 <code>t.Screen().Region()</code>으로 화면 전체 구역을 얻을 때만 만납니다. 터미널 없이 테스트할 때는 <code>NewScreen</code>으로 직접 만들고, 그려진 글자를 <code>String()</code>으로 봅니다. 색은 나오지 않습니다.</p>
+<h3>앱 전체를 한 줄씩</h3>
+<section class="walk">
+<h4>앱 하나의 전부 <small>example_test.go</small></h4>
+<div class="row"><pre>var (
+	bar   = yaktui.Style{Attr: yaktui.Reverse}.ID()
+	green = yaktui.Style{Fg: yaktui.Indexed(2)}.ID()
+)</pre><p>스타일을 미리 등록하고 번호를 받아 둡니다. <code>Reverse</code>는 앞색과 배경색을 바꾼 모양입니다. <code>Indexed(2)</code>는 사용자 테마의 초록색입니다. 패키지 변수라서 프로그램이 시작할 때 한 번만 실행됩니다.</p></div>
+<div class="row"><pre>func Example() {
+	t, err := yaktui.Open(yaktui.Options{})
+	if err != nil {
+		log.Fatal(err)
+	}</pre><p>터미널을 넘겨받습니다. 이때부터 키가 화면에 저절로 찍히지 않고, Enter 없이도 바로 앱에 옵니다. 여기서 실패하면 터미널은 아직 그대로이므로 <code>log.Fatal</code>로 끝내도 됩니다.</p></div>
+<div class="row"><pre>	defer t.Close()</pre><p>함수가 어떻게 끝나든 터미널을 돌려줍니다. <code>defer</code>는 이 고루틴에서 panic이 나도 실행됩니다.</p></div>
+<div class="row"><pre>	count := 0
+	for {</pre><p>앱의 상태는 평범한 변수입니다. 이 뒤는 <strong>그리고, 보내고, 기다리는</strong> 반복입니다.</p></div>
+<div class="row"><pre>		head, body := t.Screen().Region().SplitTop(1)</pre><p>화면을 맨 윗줄(<code>head</code>)과 나머지(<code>body</code>)로 자릅니다. 매번 새로 구하므로 창 크기가 바뀌어도 따로 할 일이 없습니다.</p></div>
+<div class="row"><pre>		head.Line(0, bar).Text(" + to count, q to quit").Fill()</pre><p>제목 줄을 씁니다. 끝의 <code>Fill()</code>이 남은 칸을 반전된 공백으로 채워 막대 모양이 됩니다.</p></div>
+<div class="row"><pre>		body.Fill(0)</pre><p>본문을 빈칸으로 지웁니다. <code>0</code>은 기본 스타일입니다. 터미널로 보내는 것이 아니라 메모리에만 씁니다.</p></div>
+<div class="row"><pre>		body.Line(1, 0).Left(" 개수", 10).Style(green).Int(count, 6, ' ').Fill()</pre><p>본문 1행(화면으로는 2행)에 씁니다. 이름을 10칸에, 숫자를 6칸에 오른쪽으로 맞추어 놓습니다. <code>Style(green)</code>은 그 뒤에 쓰는 것부터 적용됩니다.</p></div>
+<div class="row"><pre>		if err := t.Flush(); err != nil {
+			return <i>// the terminal is gone; log.Fatal would skip Close</i>
+		}</pre><p>바뀐 것만 보냅니다. <code>Flush</code>가 실패하면 터미널이 사라진 것이니 돌아갑니다. 여기서 <code>log.Fatal</code>을 쓰면 <code>defer</code>가 실행되지 않아 터미널이 복구되지 않습니다.</p></div>
+<div class="row"><pre>		switch ev := t.Wait(); {</pre><p>무슨 일이 생길 때까지 잡니다. CPU를 쓰지 않습니다.</p></div>
+<div class="row"><pre>		case ev.Is('+'):
+			count++</pre><p><code>+</code>면 상태만 바꿉니다. 그리는 코드는 부르지 않습니다. 반복문의 처음으로 돌아가면 다시 그려집니다.</p></div>
+<div class="row"><pre>		case ev.Is('q'), ev.IsCtrl('c'), ev.Kind == yaktui.EventQuit:
+			return
+		}</pre><p>끝내는 조건입니다. <code>EventQuit</code>은 프로세스가 종료 요청을 받았거나 터미널이 닫혔다는 뜻이라 반드시 처리해야 합니다.</p></div>
+<div class="row"><pre>	}
+}</pre><p>반복문의 끝입니다. 다른 이벤트가 와도 다시 그리지만, 바뀐 것이 없으면 0바이트를 보냅니다.</p></div>
+</section>
+<h3>결정과 대가</h3>
+<p>API의 모양은 대부분 무엇을 포기할지에 대한 결정입니다.</p>
+<p><strong>앱이 반복문을 가집니다.</strong> Bubble Tea는 프레임워크가 반복문을 돌면서 앱의 <code>Update</code>와 <code>View</code>를 부릅니다. yaktui에서는 앱이 <code>Wait</code>을 부릅니다. 코드가 위에서 아래로 읽히고, 언제 그릴지 앱이 정합니다. 대신 <code>EventQuit</code> 처리를 빼먹을 수 있습니다.</p>
+<p><strong>매번 전부 그립니다.</strong> “이 숫자만 바꿔라” 같은 함수는 없습니다. 앱이 무엇이 바뀌었는지 기억하면 언젠가 틀리기 때문입니다. 대가는 그릴 때마다 모든 셀을 한 번씩 확인하는 시간입니다. 120×40 화면에서 약 0.01ms입니다.</p>
+<p><strong><code>Region</code>과 <code>Line</code>은 객체가 아니라 값입니다.</strong> 숫자 몇 개와 포인터 하나를 복사해서 주고받습니다. 만들어도 힙 메모리를 쓰지 않으므로 GC가 할 일이 생기지 않습니다. 대가는 <code>Line</code>의 메서드가 돌려주는 값을 받아야 한다는 것입니다. <code>l.Text("a")</code>만 쓰고 결과를 버리면 <code>l</code>의 위치는 그대로입니다.</p>
+<p><strong><code>Int</code>가 따로 있습니다.</strong> <code>fmt.Sprintf("%6d", n)</code>은 부를 때마다 문자열을 새로 만듭니다. 숫자가 많은 화면에서는 그것이 비용의 대부분이 됩니다. <code>Int</code>는 자릿수를 셀에 바로 씁니다. 가격 같은 소수는 정수로 들고 있다가 <code>Fixed</code>로 씁니다. <code>12345</code>를 소수점 아래 두 자리로 쓰면 <code>123.45</code>입니다.</p>
+<p><strong><code>Fill</code>은 직접 불러야 합니다.</strong> 자동으로 줄을 지우고 시작하면 거의 모든 칸을 두 번 쓰게 됩니다. 대가는 분명합니다. 빼먹으면 이전에 그린 글자가 남습니다.</p>
+<p><strong>스타일은 번호로 씁니다.</strong> <code>Style</code>은 12바이트라 셀마다 넣기에는 큽니다. 한 번 등록하고 4바이트 번호만 넣습니다. 번호는 프로그램 전체에서 같습니다. 대가는 한 번 등록한 것이 해제되지 않는다는 것입니다. 정해진 색 몇십 개를 쓰면 문제없지만, 매번 새로운 색을 계산해 내면 메모리가 계속 늘어납니다.</p>
+<p><strong><code>Event</code>는 구조체 하나입니다.</strong> 키, 마우스, 붙여넣기를 서로 다른 타입으로 만들고 인터페이스로 묶으면 이벤트마다 메모리를 할당할 수 있습니다. 하나로 합쳐서 그것을 피했습니다. 대가는 <code>Kind</code>에 따라 의미 있는 필드가 다르다는 것입니다.</p>
+<p><strong><code>Wake</code>는 데이터를 나르지 않습니다.</strong> “깨어나라”는 신호일 뿐입니다. 그래서 백 번 불러도 한 번으로 합칠 수 있습니다. 대가는 데이터를 앱이 직접 보관하고 보호해야 한다는 것입니다. 다른 고루틴이 바꾸는 데이터는 <code>sync.Mutex</code>로 잠그고 읽어야 합니다.</p>
+<pre>go func() {
+    for price := range feed {
+        mu.Lock()
+        last = price        // 1. 데이터를 먼저 바꾸고
+        mu.Unlock()
+        t.Wake()            // 2. 그다음 깨운다
+    }
+}()</pre>
+<h3>Region: 자르기</h3>
+<section class="walk">
+<h4>구역의 정의와 자르기 <small>region.go</small></h4>
+<div class="row"><pre>type Region struct {
+	W, H int
+
+	s    *Screen
+	x, y int
+}</pre><p><code>W</code>, <code>H</code>는 앱이 읽는 크기입니다. 소문자로 시작하는 나머지는 밖에서 보이지 않습니다. <code>s</code>는 어느 화면인지, <code>x, y</code>는 화면에서 이 구역이 시작하는 곳입니다.</p></div>
+<div class="row"><pre><i>// Region returns the whole screen.</i>
+func (s *Screen) Region() Region { return Region{W: s.w, H: s.h, s: s} }</pre><p>화면 전체를 덮는 구역입니다.</p></div>
+<div class="row"><pre><i>// Sub returns the part of r that is inside the given rectangle.</i>
+func (r Region) Sub(x, y, w, h int) Region {
+	x0, x1 := max(x, 0), min(x+w, r.W)
+	y0, y1 := max(y, 0), min(y+h, r.H)</pre><p>요청한 네모와 자기 자신이 <strong>겹치는 부분</strong>을 구합니다. 왼쪽 끝은 0보다 작을 수 없고 오른쪽 끝은 <code>W</code>보다 클 수 없습니다. 이 두 줄 덕분에 자식 구역은 부모 밖으로 나갈 수 없습니다.</p></div>
+<div class="row"><pre>	return Region{W: max(x1-x0, 0), H: max(y1-y0, 0), s: r.s, x: r.x + x0, y: r.y + y0}
+}</pre><p>겹치지 않으면 크기가 음수가 될 수 있어 0으로 막습니다. 크기가 0인 구역에 그려도 아무 일이 없으므로 앱은 “창이 너무 작은가?”를 확인하지 않아도 됩니다.</p></div>
+<div class="row"><pre><i>// SplitTop cuts n rows off the top.</i>
+func (r Region) SplitTop(n int) (top, rest Region) {
+	n = max(min(n, r.H), 0)
+	return r.Sub(0, 0, r.W, n), r.Sub(0, n, r.W, r.H-n)
+}</pre><p>위에서 <code>n</code>줄을 떼고, 뗀 조각과 나머지를 돌려줍니다. 나머지 자르기 함수들도 모두 <code>Sub</code>으로 만듭니다.</p></div>
+</section>
+<h3>Line: 한 줄 쓰기</h3>
+<section class="walk">
+<h4>줄의 정의와 쓰기 <small>region.go</small></h4>
+<div class="row"><pre>type Line struct {
+	s           *Screen
+	x, end, y   int
+	base, style StyleID
+}</pre><p><code>x</code>는 다음에 쓸 열, <code>end</code>는 넘으면 안 되는 열, <code>y</code>는 화면에서의 행입니다. 스타일이 두 개인 이유는 <code>Fill</code> 때문입니다. <code>base</code>는 줄을 시작할 때의 스타일이고 <code>style</code>은 지금 쓰는 스타일입니다.</p></div>
+<div class="row"><pre><i>// Line starts row y in the given style.</i>
+func (r Region) Line(y int, st StyleID) Line {
+	l := Line{s: r.s, x: r.x, end: r.x + r.W, y: r.y + y, base: st, style: st}</pre><p>구역 안의 좌표를 화면 좌표로 바꾸어 시작합니다.</p></div>
+<div class="row"><pre>	if y &lt; 0 || y &gt;= r.H {
+		l.end = l.x
+	}
+	return l
+}</pre><p>구역 밖의 행이면 <code>end</code>를 <code>x</code>로 맞춥니다. 쓸 수 있는 칸이 0이 되어 그 뒤의 모든 호출이 아무것도 하지 않습니다.</p></div>
+<div class="row"><pre><i>// Style changes the style of what follows, except for Fill.</i>
+func (l Line) Style(st StyleID) Line {
+	l.style = st
+	return l
+}</pre><p><code>(l Line)</code>은 <code>l</code>이 <strong>복사본</strong>이라는 뜻입니다. 복사본을 고쳐서 돌려주므로 <code>.Style(green).Int(...)</code>처럼 이어 쓸 수 있고, 원래 값은 변하지 않습니다.</p></div>
+<div class="row"><pre><i>// Text writes text.</i>
+func (l Line) Text(text string) Line {
+	l.x = l.s.text(l.x, l.x, l.end, l.y, text, l.style)
+	return l
+}</pre><p>실제로 쓰는 일은 <code>Screen.text</code>가 합니다(4장). 다 쓴 다음 열을 돌려받아 <code>x</code>에 넣습니다.</p></div>
+<div class="row"><pre><i>// Bytes is Text for a byte slice, such as one from strconv.AppendFloat. It does</i>
+<i>// not keep text.</i>
+func (l Line) Bytes(text []byte) Line {
+	return l.Text(unsafe.String(unsafe.SliceData(text), len(text)))
+}</pre><p>바이트 슬라이스를 복사하지 않고 문자열처럼 보이게 합니다. 이 호출이 끝나면 <code>text</code>를 어디에도 남겨 두지 않으므로 안전합니다.</p></div>
+<div class="row"><pre><i>// Left writes text into a column of width cells, at its left. Text that does</i>
+<i>// not fit is cut and ends in "…".</i>
+func (l Line) Left(text string, width int) Line {
+	to := min(l.x+max(width, 0), l.end)</pre><p>폭이 <code>width</code>인 칸에 왼쪽 맞춤으로 씁니다. <code>to</code>는 그 칸이 끝나는 열입니다. 줄의 끝을 넘지 않게 합니다.</p></div>
+<div class="row"><pre>	if Width(text) &gt; width {
+		l.cut(text, width)</pre><p>글자가 칸보다 길면 자르고 <code>…</code>를 붙입니다. <code>len</code>이 아니라 <code>Width</code>로 재는 것은 한글이 두 칸이기 때문입니다.</p></div>
+<div class="row"><pre>	} else {
+		l.s.fill(l.Text(text).x, to, l.y, l.style)
+	}</pre><p>짧으면 쓰고 나서 남은 칸을 공백으로 채웁니다. 이전에 더 긴 글자가 있었더라도 지워집니다.</p></div>
+<div class="row"><pre>	l.x = to
+	return l
+}</pre><p>실제로 몇 칸을 썼든 다음 열은 항상 <code>to</code>입니다. 그래서 여러 줄의 세로 줄이 맞습니다.</p></div>
+</section>
+<p>실제 결과입니다. <code>·</code>는 공백입니다.</p>
+<div class="scroll"><table><thead><tr><th>코드</th><th>결과</th></tr></thead><tbody>
+<tr><td><code>Left("abc", 6)</code></td><td><code>abc···</code></td></tr>
+<tr><td><code>Left("abcdefgh", 6)</code></td><td><code>abcde…</code></td></tr>
+<tr><td><code>Left("가나다라", 6)</code></td><td><code>가나·…</code> (한글이 반쪽만 들어갈 자리는 공백)</td></tr>
+<tr><td><code>Right("abc", 6)</code></td><td><code>···abc</code></td></tr>
+<tr><td><code>Int(42, 6, ' ')</code></td><td><code>····42</code></td></tr>
+<tr><td><code>Int(-42, 6, '0')</code></td><td><code>-00042</code></td></tr>
+<tr><td><code>Int(1234567, 4, ' ')</code></td><td><code>1234567</code> (숫자는 자르지 않음. 잘린 숫자는 틀린 숫자이므로)</td></tr>
+<tr><td><code>Fixed(12345, 2, 10)</code></td><td><code>····123.45</code></td></tr>
+<tr><td><code>Fixed(-5, 2, 6)</code></td><td><code>·-0.05</code></td></tr>
+</tbody></table></div>
+
+<h2 id="memory">3. 무엇을 기억하고 있나</h2>
+<h3>Screen</h3>
+<section class="walk">
+<h4>화면이 들고 있는 것 <small>screen.go</small></h4>
+<div class="row"><pre>type Screen struct {
+	w, h  int
+	back  []cell <i>// what the program drew</i>
+	front []cell <i>// what the terminal shows</i></pre><p>셀을 담은 배열이 두 개입니다. <code>back</code>은 앱이 원하는 화면, <code>front</code>는 터미널에 지금 보일 화면입니다. 2차원이 아니라 한 줄로 길게 이어져 있어서 <code>(x, y)</code>는 <code>y*w + x</code>번째에 있습니다. 메모리가 붙어 있으면 CPU가 빨리 읽습니다.</p></div>
+<div class="row"><pre>	<i>// Cells outside a row's [lo, hi) are equal in back and front.</i>
+	dirty    []span</pre><p>행마다 “여기부터 여기까지 바뀌었을 수 있다”를 적어 둡니다. <strong>이 범위 밖은 두 화면이 같다</strong>는 것이 이 코드 전체가 의지하는 약속입니다.</p></div>
+<div class="row"><pre>	scroller scroller
+
+	styles   []styleInfo <i>// as much of the registry as was needed so far</i>
+	clusters clusters</pre><p>스크롤 감지에 쓰는 작업 공간, 등록된 스타일 목록, 여러 코드 포인트로 된 글자의 목록입니다.</p></div>
+<div class="row"><pre>	curX, curY int <i>// wanted cursor, curX &lt; 0 when hidden</i></pre><p>앱이 원하는 커서 위치입니다. 감추려면 <code>curX</code>가 음수입니다.</p></div>
+<div class="row"><pre>	<i>// Terminal state. x &lt; 0 means the position is unknown.</i>
+	x, y  int</pre><p>여기부터는 <strong>터미널의 상태를 추측한 것</strong>입니다. <code>x, y</code>는 지금까지 보낸 것으로 계산한 커서 위치입니다. 확실하지 않으면 <code>x</code>를 음수로 둡니다.</p></div>
+<div class="row"><pre>	pen   StyleID
+	shown bool</pre><p>터미널이 지금 쓰고 있는 스타일(<code>pen</code>)과 커서가 보이는지입니다.</p></div>
+<div class="row"><pre>	reset bool <i>// the terminal's contents are unknown</i>
+}</pre><p>터미널에 무엇이 있는지 전혀 모른다는 표시입니다. 처음 시작할 때와 창 크기가 바뀔 때 참이 됩니다.</p></div>
+</section>
+<p>터미널에 물어볼 수 없으므로 모두 직접 기억합니다. 기억이 틀리면 화면이 깨집니다. 그래서 뒤의 코드에는 “확실하지 않으면 모른다고 표시한다”가 여러 번 나옵니다.</p>
+<h3>셀 하나</h3>
+<section class="walk">
+<h4>8바이트 셀 <small>cell.go</small></h4>
+<div class="row"><pre>type cell struct {
+	glyph uint32
+	style uint32 <i>// StyleID, plus wideBit on the left half of a wide glyph</i>
+}</pre><p>글자 4바이트와 모양 4바이트입니다. 포인터가 없으므로 GC가 화면을 훑지 않습니다. 두 셀이 같은지는 <code>==</code> 하나로 알 수 있습니다.</p></div>
+<div class="row"><pre>const (
+	wideBit    = 1 &lt;&lt; 31</pre><p>스타일 번호의 맨 위 비트를 빌려 “두 칸짜리 글자의 왼쪽 반”을 표시합니다.</p></div>
+<div class="row"><pre>	clusterTag = 0xFF
+	maxCluster = 1&lt;&lt;24 - 1
+)</pre><p>글자 칸의 첫 바이트가 <code>0xFF</code>면 글자가 아니라 목록의 번호입니다. <code>0xFF</code>는 UTF-8에 절대 나오지 않는 값이라 헷갈릴 일이 없습니다.</p></div>
+<div class="row"><pre>var blank = cell{glyph: ' '}</pre><p>평범한 빈칸입니다. 비교할 일이 많아 이름을 붙여 두었습니다.</p></div>
+<div class="row"><pre>func (c cell) wide() bool { return c.style&amp;wideBit != 0 }
+
+func (c cell) styleID() StyleID { return StyleID(c.style &amp;^ wideBit) }</pre><p><code>&amp;</code>는 그 비트가 켜져 있는지 보고, <code>&amp;^</code>는 그 비트를 지웁니다.</p></div>
+</section>
+<p>글자 칸에는 UTF-8 바이트가 그대로 들어갑니다. 첫 바이트가 가장 낮은 자리에 있어서 16진수로는 거꾸로 보입니다.</p>
+<div class="scroll"><table><thead><tr><th>글자</th><th>폭</th><th>UTF-8</th><th><code>glyph</code> 값</th></tr></thead><tbody>
+<tr><td><code>A</code></td><td>1</td><td><code>41</code></td><td><code>00000041</code></td></tr>
+<tr><td><code>é</code></td><td>1</td><td><code>c3 a9</code></td><td><code>0000a9c3</code></td></tr>
+<tr><td><code>가</code></td><td>2</td><td><code>ea b0 80</code></td><td><code>0080b0ea</code></td></tr>
+<tr><td><code>😀</code></td><td>2</td><td><code>f0 9f 98 80</code></td><td><code>80989ff0</code></td></tr>
+<tr><td><code>e</code> + 악센트</td><td>1</td><td><code>65 cc 81</code></td><td><code>000000ff</code> (목록 0번)</td></tr>
+<tr><td>가족 이모지</td><td>2</td><td>18바이트</td><td><code>000001ff</code> (목록 1번)</td></tr>
+</tbody></table></div>
+<p>마지막 둘은 화면에서는 한 글자지만 코드 포인트가 여러 개입니다. 이런 묶음을 <strong>grapheme cluster</strong>라고 합니다. 4바이트에 들어가지 않으므로 목록에 넣고 번호를 씁니다.</p>
+<p><code>가</code>는 두 칸을 차지합니다. 왼쪽 셀에 글자와 <code>wideBit</code>이 들어가고, 오른쪽 셀의 <code>glyph</code>는 0입니다.</p>
+
+<h2 id="put">4. 글자가 셀이 되기까지</h2>
+<h3>문자열을 글자로 나누기</h3>
+<section class="walk">
+<h4>Screen.text <small>screen.go</small></h4>
+<div class="row"><pre>func (s *Screen) text(x, lo, hi, y int, text string, st StyleID) int {
+	if hi = min(hi, s.w); y &lt; 0 || y &gt;= s.h {
+		return x
+	}</pre><p>화면 좌표 <code>x, y</code>에서 시작해 <code>[lo, hi)</code> 안에만 씁니다. 화면 밖의 행이면 바로 돌아갑니다. 구역이 창 크기가 바뀌기 전에 만들어진 것일 수도 있어 여기서 한 번 더 확인합니다.</p></div>
+<div class="row"><pre>	st = s.known(st)</pre><p>스타일 번호가 실제로 있는 것인지 확인합니다. 등록된 스타일 목록은 모두가 함께 쓰기 때문에 읽으려면 잠가야 하는데, 목록은 늘어나기만 하고 이미 있는 항목은 바뀌지 않습니다. 그래서 지난번에 받아 둔 부분은 잠그지 않고 봅니다. 모르는 번호가 나올 때만 잠그고 새로 받습니다.</p></div>
+<div class="row"><pre>	row := s.row(s.back, y)
+	space := s.space(st)</pre><p>이 행의 셀들과, 이 스타일의 공백 셀을 미리 구합니다.</p></div>
+<div class="row"><pre>	for i := 0; i &lt; len(text) &amp;&amp; x &lt; hi; {</pre><p>글자를 다 쓰거나 오른쪽 끝에 닿을 때까지 반복합니다.</p></div>
+<div class="row"><pre>		<i>// ASCII not followed by a possible combining mark is its own cluster.</i>
+		<i>// Control characters always are.</i>
+		if b := text[i]; b &lt; utf8.RuneSelf &amp;&amp; (i+1 == len(text) || text[i+1] &lt; utf8.RuneSelf || control(b)) {</pre><p><strong>빠른 길입니다.</strong> 영어와 숫자처럼 한 바이트짜리(<code>RuneSelf</code>인 128보다 작은) 글자인데 다음도 한 바이트짜리면 바로 처리합니다. 다음 바이트를 보는 이유는 악센트처럼 앞 글자에 붙는 글자가 올 수 있기 때문입니다. 제어 문자에는 아무것도 붙지 않습니다.</p></div>
+<div class="row"><pre>			c := cell{uint32(b), uint32(st)}
+			if b &lt;= ' ' || b == 0x7F {
+				c = space
+			}</pre><p>셀을 만듭니다. 공백과 제어 문자(탭, 줄바꿈, ESC)는 공백 셀이 됩니다. 앱이 외부에서 받은 문자열에 <code>ESC</code>가 섞여 있어도 터미널이 명령으로 알아듣지 않습니다.</p></div>
+<div class="row"><pre>			if x &gt;= lo &amp;&amp; row[x] != c {
+				s.put(row, x, y, c)
+			}</pre><p><strong>이미 같은 셀이면 쓰지 않습니다.</strong> 매번 전부 그려도 되는 이유가 이 비교입니다.</p></div>
+<div class="row"><pre>			x++
+			i++
+			continue
+		}</pre><p>한 칸, 한 바이트 나아갑니다.</p></div>
+<div class="row"><pre>		g := displaywidth.StringGraphemes(text[i:])
+		if !g.Next() {
+			return x
+		}
+		i += len(g.Value())
+		x = s.cluster(row, x, lo, hi, y, g.Value(), g.Width(), st)</pre><p>느린 길입니다. 한글, 이모지, 악센트가 붙은 글자는 <code>displaywidth</code>가 한 글자씩 떼어 폭을 알려줍니다. <code>cluster</code>가 셀에 넣습니다.</p></div>
+<div class="row"><pre>	}
+	return x
+}</pre><p>다음에 쓸 열을 돌려줍니다.</p></div>
+</section>
+<h3>폭이 있는 글자</h3>
+<section class="walk">
+<h4>Screen.cluster <small>screen.go</small></h4>
+<div class="row"><pre>func (s *Screen) cluster(row []cell, x, lo, hi, y int, cl string, w int, st StyleID) int {
+	if r, n := utf8.DecodeRuneInString(cl); w &lt;= 0 {
+		return x <i>// nothing visible, e.g. a lone combining mark or control</i></pre><p>폭이 0이면 보이지 않는 글자이므로 건너뜁니다.</p></div>
+<div class="row"><pre>	} else if r == utf8.RuneError &amp;&amp; n &lt;= 1 {
+		cl, w = "\uFFFD", 1
+	}</pre><p>깨진 UTF-8은 <code>�</code>로 바꿉니다. 깨진 바이트를 그대로 보내면 터미널마다 다르게 처리해서 커서 위치를 알 수 없게 됩니다.</p></div>
+<div class="row"><pre>	space := s.space(st)
+	if x &lt; lo || w &gt; 2 || x+w &gt; hi {
+		<i>// Half a glyph cannot be drawn.</i>
+		for end := min(x+w, hi); x &lt; end; x++ {
+			if x &gt;= lo {
+				s.put(row, x, y, space)
+			}
+		}
+		return x
+	}</pre><p>두 칸짜리 글자가 구역의 경계에 걸리면 반쪽만 그릴 수 없습니다. 구역 안에 들어오는 칸만 공백으로 채웁니다. 앞에서 본 <code>가나·…</code>의 <code>·</code>가 이것입니다.</p></div>
+<div class="row"><pre>	c := cell{s.clusters.pack(cl), uint32(st)}
+	if w == 1 {
+		s.put(row, x, y, c)
+		return x + 1
+	}</pre><p>4바이트로 압축한 글자로 셀을 만듭니다. 한 칸짜리는 여기서 끝납니다.</p></div>
+<div class="row"><pre>	c.style |= wideBit
+	right := cell{0, uint32(st)}</pre><p>두 칸짜리는 왼쪽에 표시를 하고, 오른쪽 반인 셀을 하나 더 만듭니다.</p></div>
+<div class="row"><pre>	if row[x] != c || row[x+1] != right {
+		s.put(row, x, y, space)
+		s.put(row, x+1, y, space)</pre><p>다를 때만 씁니다. 먼저 두 칸에 공백을 넣습니다. 그 자리에 걸쳐 있던 다른 넓은 글자를 <code>put</code>이 정리하게 하려는 것입니다.</p></div>
+<div class="row"><pre>		row[x], row[x+1] = c, right
+		s.touch(y, x, x+2)
+	}
+	return x + 2
+}</pre><p>정리된 자리에 두 반쪽을 함께 넣고, 바뀐 범위에 적습니다.</p></div>
+</section>
+<h3>셀 하나 넣기</h3>
+<p>모든 글자가 지나가는 가장 중요한 함수입니다.</p>
+<section class="walk">
+<h4>Screen.put, touch, space <small>screen.go</small></h4>
+<div class="row"><pre>func (s *Screen) touch(y, lo, hi int) {
+	d := &amp;s.dirty[y]
+	if d.lo &gt;= d.hi {
+		*d = span{lo, hi}
+		return
+	}
+	d.lo, d.hi = min(d.lo, lo), max(d.hi, hi)
+}</pre><p>바뀐 범위를 넓힙니다. 비어 있었으면 새로 시작하고, 아니면 양쪽 끝을 늘립니다. 중간에 안 바뀐 셀이 섞여도 됩니다. <strong>범위는 넉넉해도 되지만 모자라면 안 됩니다.</strong></p></div>
+<div class="row"><pre><i>// space is a space in a known style.</i>
+func (s *Screen) space(st StyleID) cell {
+	if s.styles[st].blank {
+		return blank
+	}
+	return cell{' ', uint32(st)}
+}</pre><p>이 스타일의 공백을 돌려줍니다. 배경색, 밑줄, 반전이 없으면 공백은 앞색이 무엇이든 똑같이 보입니다. 그럴 때는 모두 <code>blank</code>로 통일합니다. 보이지 않는 차이 때문에 바이트를 보내는 일이 없어집니다.</p></div>
+<div class="row"><pre><i>// put stores c at x, keeping wide glyphs whole. row is row y of back. Spaces</i>
+<i>// come from space, so that those that look like blank are blank.</i>
+func (s *Screen) put(row []cell, x, y int, c cell) {</pre><p>행 하나와 위치, 넣을 셀을 받습니다.</p></div>
+<div class="row"><pre>	old := row[x]
+	if old == c {
+		return
+	}</pre><p>같으면 아무것도 하지 않습니다.</p></div>
+<div class="row"><pre>	if old.glyph == 0 &amp;&amp; x &gt; 0 &amp;&amp; c.glyph != 0 &amp;&amp; row[x-1].wide() {
+		<i>// The left half loses its right half.</i>
+		row[x-1] = s.space(row[x-1].styleID())
+		s.touch(y, x-1, x)
+	}</pre><p>넣으려는 자리가 넓은 글자의 <strong>오른쪽 반</strong>이었다면, 왼쪽에 홀로 남는 반쪽을 공백으로 바꿉니다.</p></div>
+<div class="row"><pre>	if old.wide() &amp;&amp; x+1 &lt; s.w &amp;&amp; row[x+1].glyph == 0 {
+		row[x+1] = s.space(old.styleID())
+		s.touch(y, x+1, x+2)
+	}</pre><p>넣으려는 자리가 넓은 글자의 <strong>왼쪽 반</strong>이었다면, 오른쪽에 남는 반쪽을 공백으로 바꿉니다.</p></div>
+<div class="row"><pre>	row[x] = c
+	s.touch(y, x, x+1)
+}</pre><p>셀을 쓰고 범위에 적습니다.</p></div>
+</section>
+<p><code>가나</code>가 있는 줄의 1열에 <code>x</code>를 쓰면 이렇게 됩니다. <code>x</code>는 <code>가</code>의 오른쪽 반을 덮어씁니다.</p>
+<div class="scroll"><table><thead><tr><th>열</th><th>0</th><th>1</th><th>2</th><th>3</th></tr></thead><tbody>
+<tr><td>전</td><td><code>가</code> 왼쪽</td><td><code>가</code> 오른쪽</td><td><code>나</code> 왼쪽</td><td><code>나</code> 오른쪽</td></tr>
+<tr><td>후</td><td>공백</td><td><code>x</code></td><td><code>나</code> 왼쪽</td><td><code>나</code> 오른쪽</td></tr>
+</tbody></table></div>
+<p>바뀐 범위는 <code>[0, 2)</code>이고, 보낸 것은 <code>\r</code>(줄 처음으로), 공백, <code>x</code> 3바이트입니다.</p>
+
+<h2 id="encode">5. 셀이 바이트가 되기까지</h2>
+<p><code>Flush</code>를 부르면 <code>AppendFrame</code>이 두 화면의 차이를 바이트로 바꿉니다. 이름이 <code>Append</code>인 것은 결과를 새로 만들지 않고 받은 슬라이스 뒤에 붙이기 때문입니다. <code>Term</code>은 같은 슬라이스를 계속 재사용하므로 프레임마다 메모리를 할당하지 않습니다.</p>
+<h3>프레임 하나</h3>
+<section class="walk">
+<h4>AppendFrame <small>screen.go</small></h4>
+<div class="row"><pre>const (
+	syncBegin = "\x1b[?2026h"
+	syncEnd   = "\x1b[?2026l"
+
+	<i>// Frames up to this size reach the terminal in one piece anyway.</i>
+	syncMin = 512
+)</pre><p>프레임의 시작과 끝을 알리는 명령입니다. 이것을 아는 터미널은 끝을 받을 때까지 화면을 갱신하지 않아서 반쯤 그려진 모습이 보이지 않습니다. 모르는 터미널은 무시합니다. 작은 프레임은 어차피 한 덩어리로 도착하므로 생략합니다.</p></div>
+<div class="row"><pre><i>// AppendFrame appends the output that brings the terminal up to date and</i>
+<i>// assumes that all of it gets there. It appends nothing if nothing changed.</i>
+func (s *Screen) AppendFrame(dst []byte) []byte {
+	start := len(dst)
+	dst = append(dst, syncBegin...)
+	body := len(dst)</pre><p>일단 시작 명령을 붙이고 본문의 시작 위치를 기억합니다. 본문이 짧으면 나중에 떼어 냅니다.</p></div>
+<div class="row"><pre>	if s.reset {
+		s.reset = false
+		fill(s.front, blank)
+		for y := range s.dirty {
+			s.dirty[y] = span{0, s.w}
+		}</pre><p>터미널에 무엇이 있는지 모르는 경우입니다. 이전 화면을 모두 빈칸으로 보고, 모든 행을 “바뀌었을 수 있음”으로 표시합니다.</p></div>
+<div class="row"><pre>		dst = append(dst, "\x1b[?25l\x1b[r\x1b[m\x1b[H\x1b[2J"...)
+		s.x, s.y, s.pen, s.shown = 0, 0, 0, false</pre><p>터미널도 실제로 그 상태로 만듭니다. 커서를 감추고, 스크롤 영역과 색을 초기화하고, 왼쪽 위로 옮기고, 지웁니다. 이제 기억과 실제가 일치합니다.</p></div>
+<div class="row"><pre>	} else {
+		dst = s.appendScroll(dst)
+	}</pre><p>평소에는 스크롤로 해결할 수 있는지 먼저 봅니다(6장).</p></div>
+<div class="row"><pre>	for y := range s.dirty {
+		if d := s.dirty[y]; d.lo &lt; d.hi {
+			dst = s.appendRow(dst, y, d)
+			s.dirty[y] = span{}
+		}
+	}</pre><p>바뀐 범위가 있는 행만 처리하고, 끝나면 범위를 비웁니다. 바뀐 것이 없는 행은 비교조차 하지 않습니다.</p></div>
+<div class="row"><pre>	if s.curX &gt;= 0 {
+		dst = s.appendMove(dst, s.curX, s.curY)
+		if !s.shown {
+			dst = append(dst, "\x1b[?25h"...)
+		}
+	} else if s.shown {
+		dst = append(dst, "\x1b[?25l"...)
+	}
+	s.shown = s.curX &gt;= 0</pre><p>글자를 쓰느라 움직인 커서를 앱이 원하는 곳에 놓습니다. 보이기와 감추기는 상태가 달라질 때만 보냅니다.</p></div>
+<div class="row"><pre>	switch n := len(dst) - body; {
+	case n == 0:
+		return dst[:start]</pre><p>보낼 것이 없으면 시작 명령도 떼고 처음 받은 그대로 돌려줍니다. 0바이트입니다.</p></div>
+<div class="row"><pre>	case n &lt;= syncMin:
+		copy(dst[start:], dst[body:])
+		return dst[:start+n]
+	}
+	return append(dst, syncEnd...)
+}</pre><p>512바이트 이하면 본문을 앞으로 당겨 시작 명령을 덮어씁니다. 크면 끝 명령을 붙입니다.</p></div>
+</section>
+<h3>행 하나</h3>
+<section class="walk">
+<h4>appendRow <small>screen.go</small></h4>
+<div class="row"><pre>func (s *Screen) appendRow(dst []byte, y int, d span) []byte {
+	back, front := s.row(s.back, y), s.row(s.front, y)</pre><p>한 행의 두 버전과 바뀐 범위 <code>d</code>를 받습니다.</p></div>
+<div class="row"><pre>	<i>// Blank from end on: worth an erase if it saves printing spaces.</i>
+	end := s.w
+	for end &gt; d.lo &amp;&amp; back[end-1] == blank {
+		end--
+	}</pre><p>행의 끝에서부터 빈칸을 거슬러 올라가 <strong>그 뒤가 모두 빈칸인 위치</strong> <code>end</code>를 찾습니다.</p></div>
+<div class="row"><pre>	erase := false
+	for x, n := max(end, d.lo), 0; x &lt; d.hi; x++ {
+		if front[x] != blank {
+			if n++; n &gt; 3 {
+				erase = true
+				break
+			}
+		}
+	}</pre><p>그 빈칸 구간에 이전 글자가 네 개 이상 남아 있는지 셉니다. 많으면 공백을 하나씩 찍기보다 “여기서 줄 끝까지 지워라”(<code>ESC[K</code>, 3바이트)가 쌉니다.</p></div>
+<div class="row"><pre>	hi := d.hi
+	if erase {
+		hi = min(hi, end)
+	}</pre><p>지우기로 했으면 글자는 <code>end</code>까지만 찍습니다.</p></div>
+<div class="row"><pre>	for x := d.lo; x &lt; hi; x++ {
+		c := back[x]
+		if c == front[x] {
+			continue
+		}</pre><p>왼쪽부터 셀을 비교합니다. 같으면 넘어갑니다.</p></div>
+<div class="row"><pre>		if c.glyph == 0 &amp;&amp; x &gt; 0 {
+			x-- <i>// printed with its left half</i>
+			c = back[x]
+		}</pre><p>다른 셀이 넓은 글자의 오른쪽 반이면 한 칸 물러나 왼쪽 반부터 찍습니다. 터미널에는 반쪽만 보낼 방법이 없습니다.</p></div>
+<div class="row"><pre>		dst = s.appendGap(dst, back, x, y)</pre><p>커서를 이 셀로 옮깁니다. 이미 거기 있으면 아무것도 붙지 않습니다.</p></div>
+<div class="row"><pre>		if c != blank || !s.styles[s.pen].blank {
+			dst = s.appendPen(dst, c.styleID())
+		}</pre><p>스타일을 맞춥니다. 빈칸은 지금 펜의 앞색이 무엇이든 똑같이 보이므로, 펜에 배경색이나 밑줄이 없다면 바꾸지 않습니다.</p></div>
+<div class="row"><pre>		dst = s.clusters.append(dst, c.glyph)
+		front[x] = c
+		s.x = x + 1</pre><p>글자를 찍고 <code>front</code>에도 적습니다. 글자를 찍으면 터미널의 커서도 한 칸 가므로 <code>s.x</code>도 맞춥니다.</p></div>
+<div class="row"><pre>		if c.wide() {
+			x++
+			front[x] = back[x]
+			s.x++
+		}</pre><p>넓은 글자면 오른쪽 반도 처리한 것으로 하고 한 칸 더 갑니다.</p></div>
+<div class="row"><pre>		<i>// Terminals disagree on the width of clusters, and on where the</i>
+		<i>// cursor is after the last column.</i>
+		if byte(c.glyph) == clusterTag || s.x &gt;= s.w {
+			s.x = -1
+		}
+	}</pre><p>커서 위치를 믿을 수 없는 두 경우입니다. 여러 코드 포인트로 된 글자는 터미널마다 폭이 다를 수 있습니다. 마지막 열에 쓴 다음 커서가 어디 있는지도 터미널마다 다릅니다. 모른다고 표시하면 다음 이동은 절대 좌표로 갑니다.</p></div>
+<div class="row"><pre>	if erase {
+		x := max(end, d.lo)
+		dst = s.appendMove(dst, x, y)
+		if !s.styles[s.pen].blank {
+			dst = s.appendPen(dst, 0)
+		}
+		dst = append(dst, "\x1b[K"...)
+		fill(front[x:], blank)</pre><p>줄 끝까지 지웁니다. 지운 자리는 현재 배경색으로 칠해지므로 펜에 배경색이 있으면 먼저 되돌립니다. <code>front</code>도 똑같이 지웁니다.</p></div>
+<div class="row"><pre>	}
+	return dst
+}</pre><p>이제 이 행은 두 화면이 같습니다.</p></div>
+</section>
+<h3>커서를 싸게 옮기기</h3>
+<section class="walk">
+<h4>appendGap과 appendMove <small>screen.go</small></h4>
+<div class="row"><pre><i>// appendGap moves to x, y, by printing what is there already if that is</i>
+<i>// shorter than a cursor movement.</i>
+func (s *Screen) appendGap(dst []byte, row []cell, x, y int) []byte {
+	if s.y == y &amp;&amp; s.x &gt;= 0 &amp;&amp; s.x &lt; x &amp;&amp; x-s.x &lt;= 3 {</pre><p>같은 행에서 오른쪽으로 세 칸 이하를 갈 때는 다른 방법이 있습니다. <code>ESC[2C</code>는 4바이트지만 사이에 있는 글자 두 개를 다시 찍으면 2바이트입니다.</p></div>
+<div class="row"><pre>		gap := row[s.x:x]
+		for _, c := range gap {
+			if c.glyph == 0 || c.glyph &gt;= utf8.RuneSelf ||
+				c.style != uint32(s.pen) &amp;&amp; (c != blank || !s.styles[s.pen].blank) {
+				return s.appendMove(dst, x, y)
+			}
+		}</pre><p>사이의 셀이 모두 한 바이트 글자이고 스타일도 지금 펜과 같아야 합니다. 하나라도 아니면 보통의 이동을 합니다.</p></div>
+<div class="row"><pre>		for _, c := range gap {
+			dst = append(dst, byte(c.glyph))
+		}
+		s.x = x
+		return dst
+	}
+	return s.appendMove(dst, x, y)
+}</pre><p>이미 화면에 있는 글자를 다시 찍고 지나갑니다. 화면은 변하지 않습니다.</p></div>
+<div class="row"><pre>func (s *Screen) appendMove(dst []byte, x, y int) []byte {
+	switch {
+	case s.x == x &amp;&amp; s.y == y:
+		return dst
+	case s.x &lt; 0:
+		dst = appendCUP(dst, x, y)</pre><p>이미 그 자리면 0바이트입니다. 위치를 모르면(<code>s.x &lt; 0</code>) 절대 좌표로 갑니다. <code>CUP</code>는 <code>ESC[행;열H</code>입니다.</p></div>
+<div class="row"><pre>	case s.y == y &amp;&amp; x == 0:
+		dst = append(dst, '\r')
+	case s.y == y &amp;&amp; x &gt; s.x:
+		dst = appendCSI(dst, x-s.x, 'C')
+	case s.y == y:
+		dst = appendCSI(dst, s.x-x, 'D')</pre><p>같은 행에서는 줄 처음(<code>\r</code>, 1바이트), 오른쪽(<code>ESC[3C</code>), 왼쪽(<code>ESC[3D</code>)입니다. 한 칸이면 숫자를 생략합니다. <code>ESC[D</code>가 여기서 나옵니다.</p></div>
+<div class="row"><pre>	case s.y+1 == y &amp;&amp; x == 0:
+		dst = append(dst, "\r\n"...)</pre><p>바로 아랫줄의 처음으로는 <code>\r\n</code> 2바이트입니다.</p></div>
+<div class="row"><pre>	case s.x == x &amp;&amp; y &gt; s.y:
+		dst = appendCSI(dst, y-s.y, 'B')
+	case s.x == x:
+		dst = appendCSI(dst, s.y-y, 'A')</pre><p>같은 열에서 위아래로 움직입니다.</p></div>
+<div class="row"><pre>	default:
+		dst = appendCUP(dst, x, y)
+	}
+	s.x, s.y = x, y
+	return dst
+}</pre><p>나머지는 절대 좌표입니다. 끝으로 기억하는 위치를 고칩니다.</p></div>
+</section>
+<h3>색 바꾸기</h3>
+<section class="walk">
+<h4>appendSGR <small>style.go</small></h4>
+<div class="row"><pre><i>// appendSGR appends the shortest sequence we know that turns from into to.</i>
+func appendSGR(dst []byte, from, to Style) []byte {
+	if from == to {
+		return dst
+	}</pre><p>터미널의 색과 속성을 바꾸는 명령을 SGR이라고 합니다. 이전 스타일과 <strong>다른 부분만</strong> 보냅니다.</p></div>
+<div class="row"><pre>	if to == (Style{}) {
+		return append(dst, "\x1b[m"...)
+	}</pre><p>기본 스타일로 돌아가는 것은 <code>ESC[m</code> 3바이트면 됩니다.</p></div>
+<div class="row"><pre>	dst = append(dst, "\x1b["...)
+	if from.Attr&amp;^to.Attr != 0 {
+		<i>// 22 clears both bold and dim, so attributes are only ever cleared</i>
+		<i>// all together.</i>
+		dst = append(dst, "0;"...)
+		from = Style{}
+	}</pre><p>굵게나 밑줄을 <strong>꺼야</strong> 하면 <code>0</code>으로 모두 초기화한 뒤 다시 켭니다. 하나씩 끄는 명령도 있지만 굵게와 흐리게가 같은 번호(22)를 써서 하나만 끌 수가 없습니다.</p></div>
+<div class="row"><pre>	for add, i := to.Attr&amp;^from.Attr, 0; add != 0; add, i = add&gt;&gt;1, i+1 {
+		if add&amp;1 != 0 {
+			dst = append(dst, attrCode[i], ';')
+		}
+	}</pre><p>새로 켜야 할 속성마다 번호를 붙입니다. 비트를 하나씩 오른쪽으로 밀며 확인합니다.</p></div>
+<div class="row"><pre>	if from.Fg != to.Fg {
+		dst = appendColor(dst, to.Fg, 30)
+	}
+	if from.Bg != to.Bg {
+		dst = appendColor(dst, to.Bg, 40)
+	}</pre><p>앞색과 배경색은 바뀐 것만 붙입니다. 30번대는 앞색, 40번대는 배경색입니다.</p></div>
+<div class="row"><pre>	dst[len(dst)-1] = 'm' <i>// replaces the last separator</i>
+	return dst
+}</pre><p>항목마다 뒤에 <code>;</code>를 붙여 왔으므로 마지막 것을 <code>m</code>으로 바꾸면 명령이 완성됩니다.</p></div>
+</section>
+<div class="scroll"><table><thead><tr><th>이전</th><th>다음</th><th>보내는 것</th></tr></thead><tbody>
+<tr><td>기본</td><td>초록</td><td><code>ESC[32m</code></td></tr>
+<tr><td>초록</td><td>굵은 초록</td><td><code>ESC[1m</code></td></tr>
+<tr><td>굵은 초록</td><td>초록</td><td><code>ESC[0;32m</code></td></tr>
+<tr><td>굵은 초록</td><td>기본</td><td><code>ESC[m</code></td></tr>
+</tbody></table></div>
+<h3>실제로 나간 바이트</h3>
+<p>카운터 앱의 첫 프레임은 73바이트입니다.</p>
+<div class="scroll"><table><thead><tr><th>바이트</th><th>뜻</th></tr></thead><tbody>
+<tr><td><code>ESC[?25l</code></td><td>커서 감추기</td></tr>
+<tr><td><code>ESC[r</code> <code>ESC[m</code> <code>ESC[H</code> <code>ESC[2J</code></td><td>스크롤 영역과 색 초기화, 왼쪽 위로, 전체 지우기</td></tr>
+<tr><td><code>ESC[7m</code></td><td>반전 켜기</td></tr>
+<tr><td><code> + to count, q to quit  </code></td><td>제목 24칸. 마지막 열까지 썼으므로 이제 커서 위치를 모름</td></tr>
+<tr><td><code>ESC[3;2H</code></td><td>그래서 절대 좌표로 이동. 0열은 이미 빈칸이라 1열부터(명령의 좌표는 1부터 시작)</td></tr>
+<tr><td><code>ESC[m</code> <code>개수</code></td><td>기본 스타일로 이름</td></tr>
+<tr><td><code>ESC[10C</code></td><td>빈칸 10개를 찍지 않고 건너뜀</td></tr>
+<tr><td><code>ESC[32m</code> <code>0</code></td><td>초록색 숫자</td></tr>
+</tbody></table></div>
+<p><code>+</code>를 누른 뒤의 프레임은 <code>ESC[D</code> <code>1</code>, 4바이트입니다. 커서는 방금 쓴 숫자 바로 뒤에 있으니 한 칸만 물러나면 되고, 펜은 이미 초록색이라 색 명령도 필요 없습니다. 아무것도 바꾸지 않고 다시 그리면 0바이트입니다.</p>
+
+<h2 id="scroll">6. 줄이 밀린 것을 알아내기</h2>
+<p>도시 목록을 한 줄 내리는 상황입니다. 화면은 제목 한 줄과 목록 여섯 줄입니다.</p>
+<pre>      이전 화면                 새 화면
+0행   (제목)                   (제목)
+1행    1  서울     11234        2  부산     19153
+2행    2  부산     19153        3  대구     27072
+3행    3  대구     27072        4  인천     34991
+4행    4  인천     34991        5  광주     42910
+5행    5  광주     42910        6  대전     50829
+6행    6  대전     50829        7  울산     58748</pre>
+<p>칸끼리 비교하면 거의 다 다릅니다. 그대로 보내면 190바이트입니다. 터미널에 “2~7번째 줄을 한 줄 올려라”라고 하면 44바이트로 끝납니다.</p>
+<section class="walk">
+<h4>appendScroll 1: 그냥 보내면 얼마인가 <small>scroll.go</small></h4>
+<div class="row"><pre>func (s *Screen) appendScroll(dst []byte) []byte {
+	d := &amp;s.scroller
+	total, lo, hi := 0, s.w, 0
+	for y := range s.dirty {</pre><p><code>total</code>은 전체 비용, <code>lo, hi</code>는 화면 전체에서 바뀐 열의 범위입니다.</p></div>
+<div class="row"><pre>		d.cost[y] = 0
+		sp := &amp;s.dirty[y]
+		if sp.lo &gt;= sp.hi {
+			continue
+		}</pre><p>바뀐 것이 없는 행의 비용은 0입니다.</p></div>
+<div class="row"><pre>		back, front := s.row(s.back, y), s.row(s.front, y)
+		for sp.lo &lt; sp.hi &amp;&amp; back[sp.lo] == front[sp.lo] {
+			sp.lo++
+		}
+		for sp.lo &lt; sp.hi &amp;&amp; back[sp.hi-1] == front[sp.hi-1] {
+			sp.hi--
+		}</pre><p>바뀐 범위의 양 끝에서 실제로는 같은 셀을 잘라 냅니다. 앱이 지웠다가 같은 글자를 다시 쓰면 범위가 실제보다 넓어져 있기 때문입니다.</p></div>
+<div class="row"><pre>		if sp.lo &lt; sp.hi {
+			d.cost[y] = cost(back[sp.lo:sp.hi], front[sp.lo:sp.hi])
+			total += d.cost[y]
+			lo, hi = min(lo, sp.lo), max(hi, sp.hi)
+		}
+	}</pre><p>남은 부분을 그대로 보낼 때의 바이트 수를 어림합니다.</p></div>
+<div class="row"><pre>	if total &lt; scrollMin {
+		return dst
+	}</pre><p>합계가 48보다 작으면 스크롤로 아낄 것이 없습니다. 대부분의 프레임은 여기서 끝납니다. 카운터 앱은 7이었습니다.</p></div>
+</section>
+<p>지금 예에서 행별 비용은 <code>[0 31 32 32 37 32 31]</code>, 합계는 195입니다. 바뀐 열은 <code>[2, 19)</code>입니다.</p>
+<section class="walk">
+<h4>appendScroll 2: 몇 줄 밀렸나 <small>scroll.go</small></h4>
+<div class="row"><pre>	<i>// Rows that moved are equal in the columns that changed, too. Often that</i>
+	<i>// is just a few of them.</i>
+	none := hash(d.blank[lo:hi])</pre><p>빈 줄의 지문을 미리 구합니다. 빈 줄은 어디에나 있어서 증거가 되지 못합니다.</p></div>
+<div class="row"><pre>	for y := range s.h {
+		d.back[y], d.front[y] = hash(s.row(s.back, y)[lo:hi]), hash(s.row(s.front, y)[lo:hi])
+	}</pre><p>모든 행의 <strong>바뀐 열만</strong> 숫자 하나(해시)로 줄입니다. 왼쪽에 움직이지 않는 메뉴가 있어도 오른쪽 목록이 밀린 것을 알아봅니다. 다만 스크롤은 화면 전체 너비로만 하므로, 메뉴를 다시 그리는 비용이 크면 뒤에서 포기합니다.</p></div>
+<div class="row"><pre>	clear(d.votes)
+	for y, b := range d.back {
+		if b == none || d.cost[y] == 0 {
+			continue
+		}</pre><p>빈 줄과 바뀌지 않은 행은 투표에서 뺍니다.</p></div>
+<div class="row"><pre>		for from, f := range d.front {
+			if b == f {
+				d.votes[from-y+s.h]++
+			}
+		}
+	}</pre><p>새 화면의 <code>y</code>행과 지문이 같은 줄이 이전 화면의 <code>from</code>행에 있으면, 거리 <code>from-y</code>에 한 표를 줍니다. 거리는 음수일 수 있어 <code>s.h</code>를 더해 배열 번호로 씁니다.</p></div>
+<div class="row"><pre>	n, most := 0, 0
+	for i, v := range d.votes {
+		if v &gt; most {
+			n, most = i-s.h, v
+		}
+	}
+	if n == 0 {
+		return dst
+	}</pre><p>표가 가장 많은 거리가 <code>n</code>입니다. 양수면 내용이 위로, 음수면 아래로 움직였습니다. 표가 없으면 그만둡니다.</p></div>
+</section>
+<p>결과는 거리 1에 5표입니다. 1~5행이 저마다 “나는 한 줄 아래에 있었다”고 말합니다. 6행의 울산은 이전 화면에 없었으므로 표가 없습니다.</p>
+<section class="walk">
+<h4>appendScroll 3: 어디부터 어디까지 옮길까 <small>scroll.go</small></h4>
+<div class="row"><pre>	<i>// Moving row y+n to y saves this much. Find the block of rows that saves</i>
+	<i>// most.</i>
+	first, last, best := 0, 0, 0
+	start, sum := 0, 0
+	for y := max(0, -n); y &lt; min(s.h, s.h-n); y++ {</pre><p>옮길 수 있는 행을 위에서부터 봅니다. <code>y+n</code>행을 <code>y</code>로 옮기는 것이므로 <code>y+n</code>이 화면 안에 있어야 합니다.</p></div>
+<div class="row"><pre>		if sum &lt;= 0 {
+			start, sum = y, 0
+		}</pre><p>지금까지의 합이 0 이하면 앞부분은 도움이 되지 않으니 버리고 여기서 새로 시작합니다. 합이 가장 큰 연속 구간을 한 번 훑어서 찾는 방법입니다(카데인 알고리즘).</p></div>
+<div class="row"><pre>		sum += d.cost[y] - cost(s.row(s.back, y), s.row(s.front, y+n))</pre><p>이 행을 옮기면 얼마를 아끼는지 더합니다. <strong>그냥 보내는 비용</strong>에서 <strong>옮긴 뒤에도 고쳐야 하는 비용</strong>을 뺍니다. 제목처럼 가만히 있어야 할 줄은 옮기면 손해라 음수가 됩니다.</p></div>
+<div class="row"><pre>		if sum &gt; best {
+			first, last, best = start, y+1, sum
+		}
+	}</pre><p>지금까지 중 가장 좋은 구간을 기억합니다.</p></div>
+<div class="row"><pre>	if best &lt; scrollMin {
+		return dst
+	}</pre><p>가장 좋은 구간도 48을 아끼지 못하면 그만둡니다.</p></div>
+<div class="row"><pre>	<i>// The rows that come free are blank and have to be sent in full.</i>
+	top, bottom, free := first, last+n, last
+	if n &lt; 0 {
+		top, bottom, free = first+n, last, first+n
+	}</pre><p>터미널에 말할 영역은 옮길 행보다 넓습니다. 옮겨 오기 전의 행도 들어가야 합니다. <code>free</code>는 옮긴 뒤에 비게 되는 첫 행입니다.</p></div>
+<div class="row"><pre>	for y := free; y &lt; free+max(n, -n); y++ {
+		best -= cost(s.row(s.back, y), d.blank) - d.cost[y]
+	}
+	if best &lt; scrollMin {
+		return dst
+	}</pre><p>비는 행은 처음부터 보내야 하니 그 비용을 뺍니다. 그래도 이득일 때만 진행합니다.</p></div>
+</section>
+<p>실제 계산입니다.</p>
+<div class="scroll"><table><thead><tr><th>행</th><th>그냥 보내기</th><th>옮긴 뒤 고치기</th><th>아끼는 양</th><th>누적</th></tr></thead><tbody>
+<tr><td>0 (제목)</td><td>0</td><td>30</td><td>−30</td><td>버림</td></tr>
+<tr><td>1</td><td>31</td><td>0</td><td>31</td><td>31</td></tr>
+<tr><td>2</td><td>32</td><td>0</td><td>32</td><td>63</td></tr>
+<tr><td>3</td><td>32</td><td>0</td><td>32</td><td>95</td></tr>
+<tr><td>4</td><td>37</td><td>0</td><td>37</td><td>132</td></tr>
+<tr><td>5</td><td>32</td><td>0</td><td>32</td><td><strong>164</strong></td></tr>
+</tbody></table></div>
+<p>1~5행을 옮깁니다. 비게 되는 6행의 비용까지 반영하면 167입니다.</p>
+<section class="walk">
+<h4>appendScroll 4: 명령을 보내고 기억도 옮기기 <small>scroll.go</small></h4>
+<div class="row"><pre>	if !s.styles[s.pen].blank {
+		dst = s.appendPen(dst, 0) <i>// freed rows take the current background</i>
+	}</pre><p>새로 비는 줄은 현재 배경색으로 칠해집니다. 펜에 배경색 등이 있으면 기본으로 되돌립니다.</p></div>
+<div class="row"><pre>	full := top == 0 &amp;&amp; bottom == s.h
+	if !full {
+		dst = append(dst, "\x1b["...)
+		dst = strconv.AppendInt(dst, int64(top+1), 10)
+		dst = append(dst, ';')
+		dst = strconv.AppendInt(dst, int64(bottom), 10)
+		dst = append(dst, 'r')
+	}</pre><p>화면 전체가 아니면 움직일 영역을 정합니다. 여기서는 <code>ESC[2;7r</code>입니다.</p></div>
+<div class="row"><pre>	if n &gt; 0 {
+		dst = appendCSI(dst, n, 'S')
+	} else {
+		dst = appendCSI(dst, -n, 'T')
+	}</pre><p><code>S</code>는 위로, <code>T</code>는 아래로 밀라는 명령입니다. 여기서는 <code>ESC[S</code>입니다.</p></div>
+<div class="row"><pre>	if !full {
+		dst = append(dst, "\x1b[r"...) <i>// also homes the cursor</i>
+		s.x, s.y = 0, 0
+	}</pre><p>영역을 원래대로 돌려놓습니다. 이 명령은 커서를 왼쪽 위로 보내므로 기억도 (0, 0)으로 고칩니다.</p></div>
+<div class="row"><pre>	block := s.front[top*s.w : bottom*s.w]
+	if k := n * s.w; n &gt; 0 {
+		copy(block, block[k:])
+		fill(block[len(block)-k:], blank)
+	} else {
+		copy(block[-k:], block)
+		fill(block[:-k], blank)
+	}</pre><p><strong>터미널에서 일어난 일을 <code>front</code>에도 똑같이 합니다.</strong> 행들을 옮기고, 비는 행은 빈칸으로 채웁니다.</p></div>
+<div class="row"><pre>	for y := top; y &lt; bottom; y++ {
+		s.dirty[y] = span{0, s.w}
+	}
+	return dst
+}</pre><p>움직인 영역 전체를 “바뀌었을 수 있음”으로 표시하고 끝냅니다.</p></div>
+</section>
+<p>그 뒤는 5장과 같습니다. <code>appendRow</code>가 다시 비교해 보면 1~5행은 이미 같으므로 아무것도 보내지 않고, 6행만 보냅니다.</p>
+<div class="scroll"><table><thead><tr><th>보낸 것</th><th>뜻</th><th>크기</th></tr></thead><tbody>
+<tr><td><code>ESC[2;7r</code> <code>ESC[S</code> <code>ESC[r</code></td><td>한 줄 올리기</td><td>12바이트</td></tr>
+<tr><td><code>ESC[7;3H</code> <code>ESC[m</code> <code>7  울산</code></td><td>새 줄의 이름</td><td>18바이트</td></tr>
+<tr><td><code>ESC[5C</code> <code>ESC[32m</code> <code>58748</code></td><td>새 줄의 숫자</td><td>14바이트</td></tr>
+</tbody></table></div>
+<p>지문이 우연히 같거나 계산이 어긋나면 어떻게 될까요? 엉뚱하게 스크롤할 수는 있습니다. 하지만 <code>front</code>도 똑같이 엉뚱하게 옮겼으므로, 이어지는 비교가 틀린 셀을 모두 찾아 고칩니다. <strong>최악의 경우에도 바이트를 더 쓸 뿐 화면은 맞습니다.</strong></p>
+<section class="walk">
+<h4>비용과 지문 <small>scroll.go</small></h4>
+<div class="row"><pre><i>// cost estimates how many bytes it takes to turn b into a.</i>
+func cost(a, b []cell) (n int) {
+	b = b[:len(a)]
+	same := true
+	for i, c := range a {</pre><p><code>b</code>를 <code>a</code>로 바꾸는 데 드는 바이트를 어림합니다. <code>same</code>은 바로 앞 셀이 같았는지입니다.</p></div>
+<div class="row"><pre>		if c == b[i] {
+			same = true
+			continue
+		}
+		if same {
+			n += moveCost
+			same = false
+		}
+		n++</pre><p>바뀐 셀은 하나에 1, 떨어진 곳으로 건너갈 때마다 커서 이동 비용으로 6을 더합니다. 색이나 한글의 길이는 무시한 대략적인 값입니다.</p></div>
+<div class="row"><pre>	}
+	return n
+}</pre><p>어림이 틀려도 스크롤할지 말지만 달라집니다.</p></div>
+<div class="row"><pre><i>// Equal hashes only make a scroll worth a look, so collisions do no harm.</i>
+func hash(cells []cell) (h uint64) {
+	for _, c := range cells {
+		h = (h ^ (uint64(c.style)&lt;&lt;32 | uint64(c.glyph))) * 0x9E3779B97F4A7C15</pre><p>셀의 8바이트를 숫자 하나로 합쳐 섞고 큰 홀수를 곱합니다. 곱하면 작은 차이가 숫자 전체로 퍼집니다.</p></div>
+<div class="row"><pre>		h ^= h &gt;&gt; 32
+	}
+	return h
+}</pre><p>위쪽 비트를 아래쪽에 섞어 다음 셀로 넘깁니다. 암호용이 아니라 빠르기만 하면 되는 해시입니다.</p></div>
+</section>
+
+<h2 id="term">7. 잠들고 깨어나기</h2>
+<h3>터미널 넘겨받기</h3>
+<p>보통 상태의 터미널은 사람이 줄을 다 쓰고 Enter를 칠 때까지 프로그램에 아무것도 주지 않습니다. <code>Open</code>은 운영체제의 이런 도움을 끕니다. 이것을 <strong>raw mode</strong>라고 합니다.</p>
+<div class="scroll"><table><thead><tr><th>끄는 것</th><th>켜져 있을 때 하는 일</th></tr></thead><tbody>
+<tr><td><code>ICANON</code></td><td>Enter를 칠 때까지 모아 두기</td></tr>
+<tr><td><code>ECHO</code></td><td>친 글자를 화면에 찍기</td></tr>
+<tr><td><code>ISIG</code></td><td>Ctrl-C를 종료 신호로 바꾸기</td></tr>
+<tr><td><code>IXON</code></td><td>Ctrl-S로 출력을 멈추기</td></tr>
+<tr><td><code>ICRNL</code></td><td>Enter의 <code>\r</code>을 <code>\n</code>으로 바꾸기</td></tr>
+<tr><td><code>OPOST</code></td><td>출력하는 <code>\n</code>에 <code>\r</code>을 끼워 넣기</td></tr>
+</tbody></table></div>
+<p><code>ISIG</code>를 끄기 때문에 Ctrl-C는 그냥 키입니다. 앱이 <code>ev.IsCtrl('c')</code>를 직접 처리해야 끝낼 수 있습니다.</p>
+<p>그다음 터미널에 네 가지를 부탁합니다. 원래 화면을 보존하는 별도 화면(<code>ESC[?1049h</code>), 붙여넣기의 앞뒤에 표시 넣기(<code>ESC[?2004h</code>), 키를 더 분명하게 보내기(<code>ESC[&gt;1u</code>), 그리고 옵션을 켰다면 마우스입니다. <code>Close</code>는 이 모두를 거꾸로 되돌립니다.</p>
+<h3>읽기 준비</h3>
+<section class="walk">
+<h4>openTTY <small>term.go</small></h4>
+<div class="row"><pre>func (t *Term) openTTY() error {
+	name, err := ttyName(t.in)
+	if err != nil {
+		return err
+	}
+	if t.tty, err = os.OpenFile(name, os.O_RDONLY|unix.O_NOCTTY|unix.O_NONBLOCK, 0); err != nil {
+		return err
+	}</pre><p>stdin으로 연결된 터미널을 <strong>한 번 더 엽니다.</strong> <code>O_NONBLOCK</code>은 읽을 것이 없을 때 기다리지 말고 바로 돌아오라는 뜻입니다. stdin에 직접 설정하지 않는 것은 셸 등 다른 프로그램과 함께 쓰는 것이라 그쪽까지 바뀌기 때문입니다.</p></div>
+<div class="row"><pre>	<i>// Fails if the poller does not support the device, like /dev/tty on macOS.</i>
+	if err = t.tty.SetReadDeadline(time.Time{}); err == nil {
+		t.conn, err = t.tty.SyscallConn()
+	}
+	if err != nil {
+		return errors.Join(err, t.tty.Close())
+	}</pre><p>Go 런타임이 이 파일을 대신 지켜볼 수 있는지 확인합니다. 런타임에는 많은 파일을 한꺼번에 기다리는 장치(폴러)가 있습니다. 지원되지 않으면 여기서 실패합니다.</p></div>
+<div class="row"><pre>	t.read = func(fd uintptr) bool {
+		<i>// The read never blocks, so the runtime need not know about it. A</i>
+		<i>// regular system call would set off its monitor thread every time.</i>
+		free := t.buf[len(t.buf):cap(t.buf)]</pre><p>읽는 함수를 미리 하나 만들어 둡니다. 매번 만들면 메모리를 할당합니다. <code>free</code>는 입력 버퍼의 남은 뒷부분입니다.</p></div>
+<div class="row"><pre>		n, _, errno := unix.RawSyscall(unix.SYS_READ, fd, uintptr(unsafe.Pointer(&amp;free[0])), uintptr(len(free)))
+		t.readN, t.readE = int(n), errno</pre><p>운영체제에 읽기를 직접 요청합니다. <code>RawSyscall</code>은 런타임에 “시스템 콜에 들어간다”고 알리지 않습니다. 절대 멈추지 않는 읽기라서 그래도 되고, 알리면 런타임의 감시 스레드가 깨어나 전력을 씁니다.</p></div>
+<div class="row"><pre>		return errno != unix.EAGAIN &amp;&amp; errno != unix.EINTR
+	}</pre><p><code>EAGAIN</code>은 “지금은 읽을 것이 없다”입니다. <code>false</code>를 돌려주면 런타임이 이 고루틴을 재우고, 읽을 것이 생기면 이 함수를 다시 부릅니다.</p></div>
+<div class="row"><pre>	t.readNow = func(fd uintptr) { t.read(fd) }
+	return nil
+}</pre><p>기다리지 않고 한 번만 읽어 보는 변형입니다.</p></div>
+</section>
+<h3>Wait, Poll, WaitUntil</h3>
+<p>세 함수는 같은 입력 루프를 사용합니다. 입력을 기다리는 시간만 다릅니다.</p>
+<section class="walk">
+<h4>이벤트 대기 <small>term.go</small></h4>
+<div class="row"><pre>func (t *Term) Wait() Event {
+	ev, _ := t.WaitUntil(time.Time{})
+	return ev
+}</pre><p>빈 시각을 넘기면 이벤트가 생길 때까지 기다립니다.</p></div>
+<div class="row"><pre>func (t *Term) Poll() (Event, bool) {
+	return t.WaitUntil(longAgo)
+}</pre><p>과거 시각을 넘기면 준비된 이벤트 하나를 꺼냅니다. 없으면 바로 돌아옵니다.</p></div>
+<div class="row"><pre>func (t *Term) WaitUntil(deadline time.Time) (Event, bool) {
+	for {
+		ev := t.readEvent(deadline)
+		if ev.Kind == EventResize {
+			w, h, err := t.size()
+			if err != nil || (w == t.screen.w &amp;&amp; h == t.screen.h) {
+				continue
+			}
+			t.screen.Resize(w, h)
+		}
+		return ev, ev.Kind != 0
+	}
+}</pre><p>입력 루프가 크기 변경을 알려 오면 실제 크기를 확인하고 화면을 조정합니다. 크기가 그대로라면 원래 제한 시각으로 다시 기다립니다.</p></div>
+<div class="row"><pre>func (t *Term) readEvent(deadline time.Time) Event {
+	for {
+		now := time.Now()
+		woken := t.woken.Load()
+		due := woken &amp;&amp; !now.Before(t.nextWake)
+		if !t.wakePending {
+			if ev, ok := t.input(now); ok {
+				t.wakePending = due
+				return ev
+			}
+		}</pre><p>이미 읽어 둔 입력을 먼저 봅니다. 갱신 시각이 지났을 때 입력을 하나 전달하면 다음 호출에서는 입력을 잠시 건너뜁니다.</p></div>
+<div class="row"><pre>		wait := !due &amp;&amp; (deadline.IsZero() || now.Before(deadline))
+		if wait {
+			until := deadline
+			if t.pos &lt; len(t.buf) &amp;&amp; !t.parse.pasting {
+				until = earlier(until, t.since.Add(escDelay))
+			}
+			if woken {
+				until = earlier(until, t.nextWake)
+			}
+			// Recheck notifications after arming the deadline. An interrupt
+			// just before SetReadDeadline would otherwise be lost.
+			_ = t.tty.SetReadDeadline(until)
+			if !woken &amp;&amp; t.woken.Load() {
+				continue
+			}
+		}</pre><p>앱의 제한 시각, ESC 해석 시각, 갱신 예정 시각 중 가장 이른 것을 씁니다. 제한 시각을 설정한 뒤에 갱신 요청을 다시 확인합니다.</p></div>
+<div class="row"><pre>		if t.quit.Load() || t.eof {
+			return Event{Kind: EventQuit}
+		}
+		if t.resized.Swap(false) {
+			return Event{Kind: EventResize}
+		}
+		if wait {
+			t.fill(true)
+			continue
+		}</pre><p>종료와 창 크기 변경을 확인합니다. 더 기다릴 수 있으면 입력을 읽고 처음부터 다시 확인합니다.</p></div>
+<div class="row"><pre>		// Give ready input one turn before a due wake, even under a flood.
+		if !t.wakePending &amp;&amp; t.fill(false) {
+			if ev, ok := t.input(time.Now()); ok {
+				t.wakePending = due
+				return ev
+			}
+		}
+		if t.eof {
+			return Event{Kind: EventQuit}
+		}
+		if !due {
+			return Event{}
+		}</pre><p>기다리지 않고 새 입력도 한 번 확인합니다. 입력도 없고 갱신 시각이 되지 않았다면 빈 이벤트를 반환합니다.</p></div>
+<div class="row"><pre>		t.nextWake = time.Now().Add(t.interval)
+		t.wakePending = false
+		t.woken.Store(false)
+		return Event{Kind: EventWake}
+	}
+}</pre><p>다음 갱신 시각을 정하고 플래그를 지웁니다. 이후의 요청은 다음 프레임에 반영됩니다.</p></div>
+</section>
+<h3>Wake</h3>
+<section class="walk">
+<h4>Wake와 interrupt <small>term.go</small></h4>
+<div class="row"><pre>func (t *Term) Wake() {
+	if !t.woken.Swap(true) {
+		// Only the event loop knows the earliest of the caller, ESC and
+		// frame deadlines. Never overwrite a shorter wait with a later one.
+		t.interrupt()
+	}
+}</pre><p>첫 호출만 대기를 깨웁니다. 이미 플래그가 켜져 있으면 추가 요청은 하나로 합쳐집니다.</p></div>
+<div class="row"><pre>func (t *Term) interrupt() { _ = t.tty.SetReadDeadline(longAgo) }
+
+var longAgo = time.Unix(1, 0)</pre><p>제한 시각을 과거로 바꿉니다. 이벤트 루프가 다시 계산하므로 앱이 정한 더 이른 제한 시각을 놓치지 않습니다.</p></div>
+</section>
+<p><strong>순서가 중요한 이유.</strong> <code>Wait</code>과 <code>Wake</code>는 서로 다른 고루틴에서 동시에 실행됩니다.</p>
+<div class="scroll"><table><thead><tr><th>고루틴</th><th>먼저</th><th>다음</th><th>마지막</th></tr></thead><tbody>
+<tr><td><code>Wait</code></td><td>① 제한 시각 설정</td><td>② 플래그 확인</td><td>③ 잠</td></tr>
+<tr><td><code>Wake</code></td><td>ⓐ 플래그 켜기</td><td>ⓑ 제한 시각을 과거로</td><td>–</td></tr>
+</tbody></table></div>
+<ul>
+<li>ⓐ가 ②보다 먼저면 <code>Wait</code>이 플래그를 봅니다.</li>
+<li>ⓐ가 ②보다 늦으면 ⓑ는 당연히 ①보다 늦습니다. 그러면 ⓑ가 정한 시각이 지워지지 않고 남아 ③을 깨웁니다.</li>
+</ul>
+<p>어느 쪽이든 놓치지 않습니다. 만약 <code>Wait</code>이 ②를 먼저 하고 ①을 하면, 그 사이에 끼어든 <code>Wake</code>의 제한 시각을 ①이 지워 버립니다. 데이터가 왔는데도 계속 자게 됩니다.</p>
+<h3>실제 기록</h3>
+<p>가짜 터미널에 키를 보내면서 <code>Wait</code> 안에서 일어난 일을 시각과 함께 적은 것입니다. 421ms부터는 다른 고루틴이 데이터를 100번 바꾸며 <code>Wake</code>를 100번 불렀습니다.</p>
+<div class="scroll"><table><thead><tr><th>시각(ms)</th><th>깨어난 이유</th><th>읽은 것</th><th>한 일</th></tr></thead><tbody>
+<tr><td>103.47</td><td>입력</td><td><code>+</code></td><td>0.01ms 뒤 키 이벤트를 돌려줌</td></tr>
+<tr><td>205.08</td><td>입력</td><td><code>ESC</code></td><td>키인지 명령의 시작인지 모름. 25ms 더 기다리기로 함</td></tr>
+<tr><td>231.10</td><td>제한 시각</td><td>없음</td><td>더 오지 않았으니 Escape 키</td></tr>
+<tr><td>305.07</td><td>입력</td><td><code>ESC</code></td><td>다시 25ms 기다리기로 함</td></tr>
+<tr><td>313.79</td><td>입력</td><td><code>[A</code></td><td>합치면 <code>ESC[A</code>. 위쪽 화살표</td></tr>
+<tr><td>421.07</td><td><code>Wake</code></td><td>없음</td><td>오래 쉬었으므로 바로 <code>EventWake</code>. 데이터 1건</td></tr>
+<tr><td>425.42</td><td>입력</td><td><code>k</code></td><td>프레임을 기다리지 않고 바로 키 이벤트. 데이터 37건</td></tr>
+<tr><td>425.43</td><td>(이어서)</td><td>없음</td><td>데이터가 왔지만 아직 이름. 12.3ms 뒤까지 자기로 함</td></tr>
+<tr><td>438.42</td><td>제한 시각</td><td>없음</td><td><code>EventWake</code>. 데이터 100건</td></tr>
+</tbody></table></div>
+<p><code>Wake</code> 100번에 화면은 두 번 그렸습니다. 그 사이의 키는 0.01ms 만에 전달되었습니다. 231ms에서 305ms 사이처럼 아무 일이 없을 때는 한 번도 깨지 않았습니다.</p>
+<h3>버퍼 채우기</h3>
+<section class="walk">
+<h4>input과 fill <small>term.go</small></h4>
+<div class="row"><pre>func (t *Term) input(now time.Time) (Event, bool) {
+	for t.pos &lt; len(t.buf) {
+		ev, n := t.parse.next(t.buf[t.pos:], now.Sub(t.since) &gt;= escDelay)
+		if n == 0 {
+			return Event{}, false
+		}
+		t.pos += n</pre><p>읽어 둔 바이트의 앞에서 이벤트 하나를 떼어 냅니다. 두 번째 인자는 “더 올 것 같지 않다”입니다. 마지막 입력으로부터 25ms가 지났는지로 정합니다. <code>n</code>이 0이면 아직 미완성입니다.</p></div>
+<div class="row"><pre>		if ev.Kind != 0 {
+			return ev, true
+		}
+	}</pre><p><code>Kind</code>가 0이면 무시해도 되는 입력이라 다음 것을 봅니다.</p></div>
+<div class="row"><pre>	t.buf, t.pos = t.buf[:0], 0
+	return Event{}, false
+}</pre><p>다 썼으면 버퍼를 비웁니다. 길이만 0으로 하고 메모리는 다시 씁니다.</p></div>
+<div class="row"><pre><i>// fill reads input and reports whether there was any. If wait is set it blocks</i>
+<i>// until there is, or until the read deadline.</i>
+func (t *Term) fill(wait bool) bool {
+	<i>// Keep what is unread, at the start of the buffer.</i>
+	t.buf = t.buf[:copy(t.buf, t.buf[t.pos:])]
+	t.pos = 0</pre><p>아직 해석하지 못한 바이트를 버퍼의 맨 앞으로 옮깁니다. 여기에 이어서 읽습니다. 붙여넣기의 <code>Event.Text</code>가 다음 <code>Wait</code>까지만 유효한 이유도 이것입니다. 같은 메모리를 가리키고 있습니다.</p></div>
+<div class="row"><pre>	const chunk = 4096
+	if cap(t.buf)-len(t.buf) &lt; chunk {
+		t.buf = append(make([]byte, 0, len(t.buf)+2*chunk), t.buf...)
+	}</pre><p>읽을 자리가 4KB보다 적으면 늘립니다. 한 번 커지면 계속 재사용합니다.</p></div>
+<div class="row"><pre>	t.readN, t.readE = 0, unix.EAGAIN
+	if wait {
+		if err := t.conn.Read(t.read); err != nil {
+			t.eof = !errors.Is(err, os.ErrDeadlineExceeded)
+			return false
+		}</pre><p>기다리는 읽기입니다. 여기서 고루틴이 잠듭니다. 제한 시각이 되어 돌아온 것은 정상이고, 다른 오류면 터미널이 닫힌 것입니다.</p></div>
+<div class="row"><pre>	} else if err := t.conn.Control(t.readNow); err != nil {
+		t.eof = true
+		return false
+	}</pre><p>기다리지 않는 읽기입니다.</p></div>
+<div class="row"><pre>	switch {
+	case t.readE == unix.EAGAIN || t.readE == unix.EINTR:
+		return false
+	case t.readE != 0 || t.readN &lt;= 0:
+		t.eof = true
+		return false
+	}</pre><p>읽은 것이 없거나, 오류거나, 0바이트(끝)인 경우를 가릅니다.</p></div>
+<div class="row"><pre>	t.buf = t.buf[:len(t.buf)+t.readN]
+	t.since = time.Now()
+	return true
+}</pre><p>읽은 만큼 버퍼를 늘리고, ESC 판단에 쓸 시각을 적습니다.</p></div>
+</section>
+<h3>보내기</h3>
+<section class="walk">
+<h4>Flush와 write <small>term.go</small></h4>
+<div class="row"><pre>func (t *Term) Flush() error {
+	t.frame = t.screen.AppendFrame(t.frame[:0])
+	if len(t.frame) == 0 {
+		return nil
+	}</pre><p>지난번 버퍼를 비우고(<code>[:0]</code>) 다시 씁니다. 바뀐 것이 없으면 시스템 콜도 하지 않습니다.</p></div>
+<div class="row"><pre>	if err := t.write(t.frame); err != nil {
+		t.screen.Invalidate()
+		return err
+	}
+	return nil
+}</pre><p>쓰기에 실패하면 어디까지 갔는지 모릅니다. 다음에는 전부 다시 그리게 표시합니다.</p></div>
+<div class="row"><pre>func (t *Term) write(b []byte) error {
+	for len(b) &gt; 0 {
+		n, err := unix.Write(t.out, b)
+		switch err {
+		case nil:
+			b = b[n:]</pre><p>운영체제가 일부만 받을 수도 있으므로 남은 것이 없을 때까지 보냅니다.</p></div>
+<div class="row"><pre>		case unix.EINTR:</pre><p>신호 때문에 중단된 것이니 다시 합니다.</p></div>
+<div class="row"><pre>		case unix.EAGAIN:
+			fds := [1]unix.PollFd{{Fd: int32(t.out), Events: unix.POLLOUT}}
+			if _, err := unix.Poll(fds[:], -1); err != nil &amp;&amp; err != unix.EINTR {
+				return fmt.Errorf("yaktui: write: %w", err)
+			}</pre><p>터미널이 바빠서 받지 못합니다. 받을 수 있을 때까지 기다립니다. 이 동안에는 입력도 처리하지 못합니다. 대신 프레임이 쌓이지도 않습니다. 풀리면 그때의 최신 상태를 그리게 됩니다.</p></div>
+<div class="row"><pre>		default:
+			return fmt.Errorf("yaktui: write: %w", err)
+		}
+	}
+	return nil
+}</pre><p>다른 오류는 앱에 알립니다.</p></div>
+</section>
+
+<h2 id="input">8. 바이트가 이벤트가 되기까지</h2>
+<p>키보드 입력도 바이트의 나열입니다. 보통 글자는 그대로 오고, 특수한 키는 <code>ESC</code>로 시작하는 명령 모양으로 옵니다. <code>parser.next</code>는 버퍼의 앞에서 이벤트 <strong>하나</strong>를 떼고 몇 바이트를 썼는지 알려줍니다.</p>
+<section class="walk">
+<h4>parser.next <small>input.go</small></h4>
+<div class="row"><pre>func (p *parser) next(b []byte, final bool) (ev Event, n int) {
+	if len(b) == 0 {
+		return ev, 0
+	}</pre><p><code>final</code>은 더 기다려도 올 것이 없다는 뜻입니다. 돌려주는 <code>n</code>이 0이면 “아직 모르겠으니 더 달라”입니다.</p></div>
+<div class="row"><pre>	if p.pasting {
+		if i := bytes.Index(b, pasteEnd); i &gt;= 0 {
+			p.pasting = false
+			return Event{Kind: EventPaste, Text: b[:i], Final: true}, i + len(pasteEnd)
+		}</pre><p>붙여넣는 중에는 해석하지 않습니다. 끝 표시(<code>ESC[201~</code>)를 찾으면 그 앞까지가 마지막 조각입니다. 붙여넣은 글에 <code>q</code>가 있어도 키로 취급되지 않습니다.</p></div>
+<div class="row"><pre>		<i>// Hold back what may be the start of the end marker.</i>
+		if n = len(b) - len(pasteEnd) + 1; n &lt;= 0 {
+			return ev, 0
+		}
+		return Event{Kind: EventPaste, Text: b[:n]}, n
+	}</pre><p>끝 표시가 아직 없으면 지금까지 온 것을 먼저 줍니다. 표시가 중간에 잘려 왔을 수 있으므로 마지막 5바이트는 남겨 둡니다.</p></div>
+<div class="row"><pre>	if b[0] != 0x1b {
+		return char(b, final)
+	}</pre><p><code>ESC</code>가 아니면 보통 글자입니다.</p></div>
+<div class="row"><pre>	if len(b) == 1 {
+		if final {
+			return Event{Kind: EventKey, Key: KeyEscape}, 1
+		}
+		return ev, 0
+	}</pre><p><code>ESC</code> 하나만 왔습니다. 더 올 것이 없을 때만 Escape 키로 봅니다.</p></div>
+<div class="row"><pre>	switch b[1] {
+	case '[':
+		return p.csi(b, final)</pre><p><code>ESC[</code>로 시작하면 CSI입니다. 가장 흔한 모양이고 바로 뒤에서 다룹니다.</p></div>
+<div class="row"><pre>	case 'O':
+		if len(b) == 2 {
+			break
+		}
+		if k := letterKey(b[2]); k != 0 {
+			return Event{Kind: EventKey, Key: k}, 3
+		}
+		return ev, 3</pre><p><code>ESC O</code>와 글자 하나는 일부 터미널이 화살표와 F1~F4를 보내는 방식입니다. 두 바이트뿐이면 아래로 내려가 더 기다립니다.</p></div>
+<div class="row"><pre>	case ']', 'P', '_', '^': <i>// a reply, up to BEL or ST</i>
+		for i := 2; i &lt; len(b); i++ {
+			if b[i] == 0x07 {
+				return ev, i + 1
+			}
+			if b[i] == '\\' &amp;&amp; b[i-1] == 0x1b {
+				return ev, i + 1
+			}
+		}
+		if len(b) &gt; 2 &amp;&amp; !final {
+			return ev, 0
+		}</pre><p>터미널이 보낸 답장입니다. 끝 표시까지 통째로 버립니다. 버리지 않으면 답장의 내용이 키 입력으로 들어갑니다.</p></div>
+<div class="row"><pre>	case 0x1b:
+		return Event{Kind: EventKey, Key: KeyEscape}, 1
+	}</pre><p><code>ESC</code>가 두 번이면 앞의 것은 Escape 키입니다.</p></div>
+<div class="row"><pre>	if len(b) == 2 &amp;&amp; !final &amp;&amp; (b[1] == 'O' || b[1] == ']' || b[1] == 'P' || b[1] == '_' || b[1] == '^') {
+		return ev, 0
+	}</pre><p>위에서 미룬 “두 바이트뿐” 경우입니다. 더 기다립니다.</p></div>
+<div class="row"><pre>	if ev, n = char(b[1:], final); n == 0 {
+		return ev, 0
+	}
+	ev.Mod |= Alt
+	return ev, n + 1
+}</pre><p>남은 경우는 <code>ESC</code> 뒤에 보통 글자가 온 것입니다. 터미널은 Alt를 이렇게 보냅니다. 글자로 해석하고 <code>Alt</code>를 더합니다.</p></div>
+</section>
+<section class="walk">
+<h4>csi <small>input.go</small></h4>
+<div class="row"><pre>func (p *parser) csi(b []byte, final bool) (ev Event, n int) {
+	i := 2
+	for i &lt; len(b) &amp;&amp; b[i] &gt;= 0x20 &amp;&amp; b[i] &lt; 0x40 {
+		i++
+	}</pre><p>숫자와 <code>;</code> 같은 인자를 건너뛰어 명령 글자를 찾습니다.</p></div>
+<div class="row"><pre>	if i == len(b) {
+		if final &amp;&amp; i == 2 {
+			return Event{Kind: EventKey, Rune: '[', Mod: Alt}, 2
+		}
+		if final || i &gt; maxSequence {
+			return ev, i
+		}
+		return ev, 0
+	}</pre><p>끝까지 가도 명령 글자가 없습니다. 보통은 더 기다립니다. 기다려도 오지 않으면 <code>ESC[</code>만 있는 것은 Alt+[로 보고, 나머지나 256바이트가 넘는 것은 버립니다.</p></div>
+<div class="row"><pre>	n = i + 1
+	args, cmd := b[2:i], b[i]</pre><p><code>1;5A</code>라면 <code>args</code>는 <code>1;5</code>, <code>cmd</code>는 <code>A</code>입니다.</p></div>
+<div class="row"><pre>	if len(args) &gt; 0 &amp;&amp; args[0] == '&lt;' &amp;&amp; (cmd == 'M' || cmd == 'm') {
+		return mouse(args[1:], cmd == 'M'), n
+	}</pre><p><code>&lt;</code>로 시작하고 <code>M</code>이나 <code>m</code>으로 끝나면 마우스입니다. 대문자는 누름, 소문자는 뗌입니다.</p></div>
+<div class="row"><pre>	if len(args) &gt; 0 &amp;&amp; args[0] &gt; ';' {
+		return ev, n <i>// a reply to a query</i>
+	}</pre><p><code>?</code>나 <code>&gt;</code>로 시작하는 것은 답장이므로 버립니다.</p></div>
+<div class="row"><pre>	a, count := params(args)
+	ev.Kind = EventKey
+	if count &gt; 1 &amp;&amp; a[1] &gt; 0 {
+		m := a[1] - 1
+		ev.Mod = Mod(m &amp; 0xF)
+	}</pre><p>두 번째 숫자는 함께 누른 키입니다. 1을 뺀 뒤 비트로 봅니다. 5면 4, 곧 Ctrl입니다. <code>Mod</code> 상수의 순서를 이 비트 순서와 같게 정해서 그대로 바꿀 수 있습니다.</p></div>
+<div class="row"><pre>	switch cmd {
+	case 'I', 'O':
+		return Event{Kind: EventFocus, Press: cmd == 'I'}, n</pre><p>포커스를 얻거나 잃었다는 알림입니다. 해석은 하지만 <strong>지금은 <code>Open</code>이 이 알림을 켜지 않아서 오지 않습니다.</strong></p></div>
+<div class="row"><pre>	case 'Z':
+		ev.Key, ev.Mod = KeyTab, Shift
+		return ev, n</pre><p>Shift+Tab만 쓰는 특별한 모양입니다.</p></div>
+<div class="row"><pre>	case 'u':
+		return kittyKey(ev, a[0]), n</pre><p>Kitty 키보드 방식입니다. 글자 번호가 숫자로 와서 헷갈릴 일이 없습니다. Escape는 <code>ESC[27u</code>라서 25ms를 기다릴 필요가 없습니다.</p></div>
+<div class="row"><pre>	case '~':
+		if a[0] == 200 {
+			p.pasting = true
+			return Event{}, n
+		}
+		ev.Key = tildeKey(a[0])</pre><p><code>~</code>로 끝나는 것은 번호로 구분합니다. 3은 Delete, 5는 Page Up입니다. 200은 붙여넣기의 시작이라 상태를 바꿉니다.</p></div>
+<div class="row"><pre>	default:
+		ev.Key = letterKey(cmd)
+	}
+	if ev.Key == 0 {
+		return Event{}, n
+	}
+	return ev, n
+}</pre><p>나머지는 글자로 구분합니다. <code>A</code>는 위, <code>B</code>는 아래입니다. 모르는 것은 <code>Kind</code>가 0인 이벤트로 돌려주어 무시하게 합니다.</p></div>
+</section>
+<p>실제로 넣어 본 결과입니다.</p>
+<div class="scroll"><table><thead><tr><th>들어온 바이트</th><th>결과</th></tr></thead><tbody>
+<tr><td><code>a</code></td><td><code>Rune: 'a'</code></td></tr>
+<tr><td><code>01</code></td><td><code>Rune: 'a', Mod: Ctrl</code></td></tr>
+<tr><td><code>ESC</code></td><td>아직 모름(<code>n = 0</code>)</td></tr>
+<tr><td><code>ESC</code>, <code>final</code></td><td><code>Key: KeyEscape</code></td></tr>
+<tr><td><code>ESC[A</code></td><td><code>Key: KeyUp</code></td></tr>
+<tr><td><code>ESC[1;5A</code></td><td><code>Key: KeyUp, Mod: Ctrl</code></td></tr>
+<tr><td><code>ESC a</code></td><td><code>Rune: 'a', Mod: Alt</code></td></tr>
+<tr><td><code>ea b0</code></td><td>아직 모름. <code>가</code>의 앞 두 바이트</td></tr>
+<tr><td><code>ea b0 80</code></td><td><code>Rune: '가'</code></td></tr>
+<tr><td><code>ESC[&lt;0;11;6M</code></td><td>왼쪽 버튼 누름, <code>X: 10, Y: 5</code></td></tr>
+</tbody></table></div>
+<p>마우스 좌표는 화면 기준입니다. 구역 안의 좌표는 <code>Region.Local</code>로 구합니다.</p>
+
+<h2 id="rules">9. 약속과 함정</h2>
+<h3>yaktui가 지키는 것</h3>
+<ul>
+<li>구역 밖에는 그려지지 않습니다.</li>
+<li>반쪽짜리 한글이 남지 않습니다.</li>
+<li>바뀐 것이 없으면 0바이트를 보냅니다.</li>
+<li>그리고 보내는 동안 힙 메모리를 할당하지 않습니다. 처음 보는 글자 묶음이나 스타일이 나올 때와 버퍼가 커질 때는 예외입니다.</li>
+<li>키는 프레임을 기다리지 않습니다.</li>
+<li><code>Wake</code> 뒤에는 반드시 <code>EventWake</code>가 한 번 이상 옵니다. 종료할 때는 예외입니다.</li>
+</ul>
+<h3>앱이 지켜야 하는 것</h3>
+<ul>
+<li><strong><code>EventQuit</code>이 오면 반복문을 나갑니다.</strong> 나가지 않으면 <code>Wait</code>이 바로바로 돌아와 CPU를 다 씁니다.</li>
+<li><strong>줄 끝에 <code>Fill()</code>을 부르거나 구역을 먼저 지웁니다.</strong></li>
+<li><strong><code>Wake</code> 말고는 한 고루틴에서만 부릅니다.</strong> 나머지는 동시에 부르면 안 됩니다.</li>
+<li><strong>데이터를 바꾼 뒤에 <code>Wake</code>를 부릅니다.</strong> 순서가 반대면 옛 데이터를 그리고 잠들 수 있습니다.</li>
+<li><strong><code>Open</code> 뒤에는 <code>log.Fatal</code>이나 <code>os.Exit</code>을 쓰지 않습니다.</strong> <code>Close</code>가 실행되지 않습니다. 다른 고루틴에서 난 panic도 마찬가지입니다. 화면이 이상하게 남으면 셸에서 <code>reset</code>을 실행합니다.</li>
+<li><strong>화면에 <code>fmt.Println</code>을 쓰지 않습니다.</strong> yaktui가 모르는 글자가 생깁니다. 다른 프로그램이 화면을 건드렸다면 <code>Screen.Invalidate</code>로 전부 다시 그립니다.</li>
+<li><strong><code>Event.Text</code>를 보관하려면 복사합니다.</strong> 다음 <code>Wait</code>에서 내용이 바뀝니다.</li>
+</ul>
+<h3>아직 없는 것</h3>
+<p>Ctrl-Z로 멈췄다가 돌아오기, 하이퍼링크, 이미지, Windows가 없습니다. Linux에서는 컴파일만 확인했습니다. 전체 목록은 <a href="DESIGN.md#한계">DESIGN.md</a>에 있습니다.</p>
+<h3>이어서 읽기</h3>
+<ul>
+<li>어디서 무엇을 배웠고 어떤 시도가 실패했는지: <a href="DESIGN.md">DESIGN.md</a></li>
+<li>정확한 출력 바이트를 확인하는 테스트: <code>yaktui_test.go</code>의 <code>TestFrames</code>, <code>TestScroll</code></li>
+<li>터미널 에뮬레이터와 맞추어 보는 테스트: <code>bench/vt/vt_test.go</code></li>
+</ul>
+<p class="note">코드 조각은 2026-12-28의 소스에서 그대로 가져왔습니다. 코드가 바뀌면 이 문서도 고쳐야 합니다. 시간 기록은 macOS(M1 Max)에서 한 번 잰 값이라 실행할 때마다 조금씩 다릅니다.</p>
+</main>
+<script>
+"use strict";
+{
+  // Recorded from a real run: [code, back, front's digit, dirty, cursor, output, text].
+  const none = null, wide = [1, 16], one = [15, 16];
+  const steps = [
+    ["count++", "0", "0", none, 16, "", "시작입니다. 두 화면이 같고 바뀐 범위는 비어 있습니다. 커서는 지난번에 쓴 숫자 바로 뒤인 16열에 있습니다."],
+    ["head.Line(0, bar).Text(\" + to count, q to quit\").Fill()", "0", "0", none, 16, "", "제목 줄은 이미 있는 것과 같습니다. 셀을 비교만 하고 하나도 쓰지 않았습니다."],
+    ["body.Fill(0)", "", "0", wide, 16, "", "본문을 지웠습니다. 터미널에 보이는 화면은 그대로이고 메모리의 back만 비었습니다. 글자가 있던 1열부터 15열까지가 바뀐 범위가 됩니다."],
+    ["body.Line(1, 0).Left(\" 개수\", 10)", "-", "0", wide, 16, "", "이름을 다시 썼습니다. 이제 이전과 같지만 바뀐 범위는 줄어들지 않습니다. 범위는 넉넉해도 됩니다."],
+    [".Style(green).Int(count, 6, ' ').Fill()", "1", "0", wide, 16, "", "새 숫자를 썼습니다. 두 화면에서 실제로 다른 셀은 15열 하나입니다. 여기까지가 앱이 하는 일입니다."],
+    ["for sp.lo < sp.hi && back[sp.lo] == front[sp.lo] {\n\tsp.lo++\n}", "1", "0", one, 16, "", "Flush를 불렀습니다. appendScroll이 양 끝의 같은 셀을 잘라 내어 범위가 한 칸이 되었습니다. 비용은 7이라 스크롤은 하지 않습니다."],
+    ["dst = s.appendGap(dst, back, x, y)", "1", "0", one, 15, "ESC[D", "커서를 16열에서 15열로 옮깁니다. 왼쪽으로 한 칸은 3바이트입니다."],
+    ["dst = s.appendPen(dst, c.styleID())", "1", "0", one, 15, "ESC[D", "펜이 이미 초록이라 아무것도 붙지 않습니다."],
+    ["dst = s.clusters.append(dst, c.glyph)\nfront[x] = c\ns.x = x + 1", "1", "1", one, 16, "ESC[D 1", "글자를 붙이고, front와 커서 위치도 고칩니다."],
+    ["s.dirty[y] = span{}", "1", "1", none, 16, "ESC[D 1", "바뀐 범위를 비웁니다. 4바이트를 한 번에 보내면 두 화면이 다시 같습니다. 다음 Wait에서 잠듭니다."],
+  ];
+  const $ = id => document.getElementById(id);
+  let at = 0;
+  function row(digit) { // 17 cells; "" is blank, "-" has no number yet
+    const r = Array(17).fill(" ");
+    if (digit !== "") { r[1] = "개"; r[2] = null; r[3] = "수"; r[4] = null; }
+    if (digit !== "" && digit !== "-") r[15] = digit;
+    return r;
+  }
+  function add(text, cls, span) {
+    const e = document.createElement("span");
+    e.textContent = text; e.className = cls;
+    if (span > 1) e.style.gridColumn = `span ${span}`;
+    $("p-grid").append(e);
+  }
+  function show() {
+    const [code, b, f, dirty, x, out, say] = steps[at], back = row(b), front = row(f);
+    $("p-grid").replaceChildren();
+    add("열", "name");
+    for (let i = 0; i < 17; i++) add(i, "num");
+    for (const [name, cells, other] of [["back", back, front], ["front", front, back]]) {
+      add(name, "name");
+      cells.forEach((c, i) => {
+        if (c === null) return;
+        const w = cells[i + 1] === null ? 2 : 1;
+        const diff = c !== other[i] || w === 2 && other[i + 1] !== null;
+        add(c, (diff ? "diff " : "") + (i === 15 ? "green" : ""), w);
+      });
+    }
+    add("바뀐 범위", "name");
+    for (let i = 0; i < 17; i++) add("", dirty && i >= dirty[0] && i < dirty[1] ? "dirty" : "none");
+    $("p-grid").setAttribute("aria-label", `back: ${b === "" ? "빈 줄" : b === "-" ? "개수" : "개수 " + b}, front: 개수 ${f}`);
+    $("p-code").textContent = code;
+    $("p-dirty").textContent = dirty ? `[${dirty[0]}, ${dirty[1]})` : "없음";
+    $("p-x").textContent = x;
+    $("p-out").textContent = out || "없음";
+    $("p-say").textContent = say;
+    $("p-count").textContent = `${at + 1} / ${steps.length}`;
+    $("p-prev").disabled = at === 0;
+    $("p-next").disabled = at === steps.length - 1;
+  }
+  $("p-prev").onclick = () => { at--; show(); };
+  $("p-next").onclick = () => { at++; show(); };
+  show();
+}
+</script>
+</body>
+</html>

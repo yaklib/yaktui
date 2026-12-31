@@ -3,6 +3,7 @@ package yaktui
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"strings"
 	"testing"
 	"unsafe"
@@ -106,7 +107,7 @@ func TestNoAllocs(t *testing.T) {
 		}
 		top, rest := s.Region().SplitTop(3)
 		_, rest = rest.SplitRight(20)
-		top.Line(1, st).Text("tick ").Style(0).Int(i, 8, '0').Left("가나다라", 5).Right("ab", 6).Fill()
+		top.Line(1, st).Text("tick ").Style(0).Int(i, 8, '0').Left("가나다라", 5).Right("ab", 6).Fixed(i*i, 2, 9).Fill()
 		rest.Line(1, 0).Bytes(out[:min(len(out), 9)]).Fill()
 		out = s.AppendFrame(out[:0])
 		i++
@@ -142,6 +143,7 @@ func TestRegionsKeepToThemselves(t *testing.T) {
 	mid.SetString(0, -1, "no", 0)
 	mid.Line(3, 0).Text("no").Fill()
 	mid.Line(-1, 0).Int(12345, 9, '0').Fill()
+	all.Line(-1, 0).Text("no").Left("no", 5).Fill()
 	for y, want := range []string{"............", "...cdefg....", "....... ....", "... 나다....", "............"} {
 		if got := text(s, y); got != want {
 			t.Errorf("row %d: got %q, want %q", y, got, want)
@@ -196,12 +198,43 @@ func TestLine(t *testing.T) {
 		{func(l Line) Line { return l.Int(-42, 5, ' ').Int(-7, 3, '0') }, "  -42-07  "},
 		{func(l Line) Line { return l.Int(1234, 2, ' ').Int(0, 0, ' ') }, "12340     "},
 		{func(l Line) Line { return l.Int(math.MinInt, 0, ' ') }, "-922337203"},
+		{func(l Line) Line { return l.Fixed(12345, 2, 8).Text("|") }, "  123.45| "},
+		{func(l Line) Line { return l.Fixed(-5, 2, 6).Fixed(0, 1, 4) }, " -0.05 0.0"},
+		{func(l Line) Line { return l.Fixed(100, 2, 0).Fixed(42, 0, 4) }, "1.00  42  "},
+		{func(l Line) Line { return l.Fixed(7, -1, 2).Fixed(1234, 3, 2) }, " 71.234   "},
+		{func(l Line) Line { return l.Fixed(math.MinInt, 19, 0) }, "-0.9223372"},
+		{func(l Line) Line { return l.Fixed(math.MinInt, 99, 0) }, "-0.9223372"},
 	} {
 		s := NewScreen(10, 1)
 		s.Region().SetString(0, 0, "##########", 0)
 		c.draw(s.Region().Line(0, 0)).Fill()
 		if got := text(s, 0); got != c.want {
 			t.Errorf("got %q, want %q", got, c.want)
+		}
+	}
+}
+
+func TestString(t *testing.T) {
+	s := NewScreen(8, 3)
+	s.Region().SetString(1, 0, "가e\u0301 b", 0)
+	s.Region().SetString(0, 2, "12345678", 0)
+	if got, want := s.String(), " 가e\u0301 b\n\n12345678\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestWidthIsWhatIsDrawn(t *testing.T) {
+	// Not covered: UTF-8 cut short right before a control character.
+	parts := []string{"a", " ", "\t", "\r", "\n", "\x1b", "\x7f", "가", "é", "e\u0301", "\u0301", "\u200d", "\u0085", "👨\u200d👩", "❤\ufe0f", "🇰", "\xff"}
+	s := NewScreen(100, 1)
+	rnd := rand.New(rand.NewPCG(1, 2))
+	for range 20000 {
+		text := ""
+		for range rnd.IntN(8) {
+			text += parts[rnd.IntN(len(parts))]
+		}
+		if got, want := s.Region().SetString(0, 0, text, 0), Width(text); got != want {
+			t.Fatalf("%q: drew %d cells, Width is %d", text, got, want)
 		}
 	}
 }

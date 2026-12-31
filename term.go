@@ -1,5 +1,5 @@
 // Package yaktui is a small, low-level terminal UI library: a grid of cells,
-// an encoder that sends only what changed, and one blocking call for input.
+// an encoder that sends only what changed, and event-driven input.
 //
 // There is no frame clock. A program sleeps in Term.Wait until there is
 // something to do:
@@ -37,8 +37,7 @@ import (
 
 // Options configures a Term. The zero value is a good default.
 type Options struct {
-	// MaxFPS limits how often Wait returns EventWake. Input is never held
-	// back. The default is 60.
+	// MaxFPS limits how often EventWake is returned. It defaults to 60.
 	MaxFPS int
 
 	// Mouse enables mouse events, MouseMotion also those without a button.
@@ -82,13 +81,14 @@ type Term struct {
 	since time.Time // when the last input came
 	parse parser
 
-	woken    atomic.Bool
-	resized  atomic.Bool
-	quit     atomic.Bool
-	signals  chan os.Signal
-	interval time.Duration
-	nextWake atomic.Int64 // when the next frame is due, in Unix nanoseconds
-	eof      bool
+	woken       atomic.Bool
+	resized     atomic.Bool
+	quit        atomic.Bool
+	signals     chan os.Signal
+	interval    time.Duration
+	nextWake    time.Time // owned by the event loop
+	wakePending bool      // one input event already went ahead of a due wake
+	eof         bool
 }
 
 // Open takes over the terminal on stdin and stdout. Call Close to give it back.
@@ -108,7 +108,6 @@ func Open(o Options) (*Term, error) {
 		o.MaxFPS = 60
 	}
 	t.interval = time.Second / time.Duration(o.MaxFPS)
-	t.nextWake.Store(longAgo.UnixNano())
 
 	if err := t.openTTY(); err != nil {
 		return nil, fmt.Errorf("yaktui: open terminal: %w", err)
@@ -171,6 +170,11 @@ func (t *Term) openTTY() error {
 	if err != nil {
 		return errors.Join(err, t.tty.Close())
 	}
+	t.initReader()
+	return nil
+}
+
+func (t *Term) initReader() {
 	t.read = func(fd uintptr) bool {
 		// The read never blocks, so the runtime need not know about it. A
 		// regular system call would set off its monitor thread every time.
@@ -180,7 +184,6 @@ func (t *Term) openTTY() error {
 		return errno != unix.EAGAIN && errno != unix.EINTR
 	}
 	t.readNow = func(fd uintptr) { t.read(fd) }
-	return nil
 }
 
 func (t *Term) watch(signals <-chan os.Signal) {
@@ -240,64 +243,117 @@ func (t *Term) write(b []byte) error {
 	return nil
 }
 
-// Wake makes Wait return EventWake soon. It is cheap and safe to call from any
-// goroutine: calls made before Wait gets to it count as one.
+// Wake requests EventWake. It is safe to call from any goroutine.
+// Requests coalesce until the event is delivered.
 func (t *Term) Wake() {
 	if !t.woken.Swap(true) {
-		// Straight to when the frame is due, not to wait for that again.
-		_ = t.tty.SetReadDeadline(time.Unix(0, t.nextWake.Load()))
+		// Only the event loop knows the earliest of the caller, ESC and
+		// frame deadlines. Never overwrite a shorter wait with a later one.
+		t.interrupt()
 	}
 }
 
-// interrupt makes a Wait that is blocked look at the flags again.
 func (t *Term) interrupt() { _ = t.tty.SetReadDeadline(longAgo) }
 
 var longAgo = time.Unix(1, 0)
 
-// Wait blocks until something happens. Without input, signals or calls to Wake
-// it does not wake up at all.
+// Wait blocks until an event is ready.
 func (t *Term) Wait() Event {
-	for {
-		if ev, ok := t.input(time.Now()); ok {
-			return ev
-		}
-		// Set the deadline before looking at the flags: others set it
-		// after the flags, so none is missed.
-		var until time.Time
-		if t.pos < len(t.buf) && !t.parse.pasting {
-			until = t.since.Add(escDelay)
-		}
-		_ = t.tty.SetReadDeadline(until)
+	ev, _ := t.WaitUntil(time.Time{})
+	return ev
+}
 
+// Poll consumes one ready event without waiting. Use Wait for the first
+// event, then Poll a bounded number of times to batch input before drawing.
+func (t *Term) Poll() (Event, bool) {
+	return t.WaitUntil(longAgo)
+}
+
+// WaitUntil waits for one event up to deadline. It returns (Event{}, false)
+// on timeout. A zero deadline waits indefinitely. A past deadline acts like
+// Poll. Incomplete input is preserved for the next call.
+// All three methods resize the screen before returning EventResize and
+// keep returning EventQuit once the terminal has closed its input.
+func (t *Term) WaitUntil(deadline time.Time) (Event, bool) {
+	for {
+		ev := t.readEvent(deadline)
+		if ev.Kind == EventResize {
+			w, h, err := t.size()
+			if err != nil || (w == t.screen.w && h == t.screen.h) {
+				continue
+			}
+			t.screen.Resize(w, h)
+		}
+		return ev, ev.Kind != 0
+	}
+}
+
+// readEvent handles input and notifications without accessing the screen.
+func (t *Term) readEvent(deadline time.Time) Event {
+	for {
+		now := time.Now()
+		woken := t.woken.Load()
+		due := woken && !now.Before(t.nextWake)
+		if !t.wakePending {
+			if ev, ok := t.input(now); ok {
+				t.wakePending = due
+				return ev
+			}
+		}
+
+		wait := !due && (deadline.IsZero() || now.Before(deadline))
+		if wait {
+			until := deadline
+			if t.pos < len(t.buf) && !t.parse.pasting {
+				until = earlier(until, t.since.Add(escDelay))
+			}
+			if woken {
+				until = earlier(until, t.nextWake)
+			}
+			// Recheck notifications after arming the deadline. An interrupt
+			// just before SetReadDeadline would otherwise be lost.
+			_ = t.tty.SetReadDeadline(until)
+			if !woken && t.woken.Load() {
+				continue
+			}
+		}
 		if t.quit.Load() || t.eof {
 			return Event{Kind: EventQuit}
 		}
 		if t.resized.Swap(false) {
-			if w, h, err := t.size(); err == nil && (w != t.screen.w || h != t.screen.h) {
-				t.screen.Resize(w, h)
-				return Event{Kind: EventResize}
+			return Event{Kind: EventResize}
+		}
+		if wait {
+			t.fill(true)
+			continue
+		}
+
+		// Give ready input one turn before a due wake, even under a flood.
+		if !t.wakePending && t.fill(false) {
+			if ev, ok := t.input(time.Now()); ok {
+				t.wakePending = due
+				return ev
 			}
 		}
-		if t.woken.Load() {
-			now := time.Now()
-			next := time.Unix(0, t.nextWake.Load())
-			if !now.Before(next) {
-				// Input that came during the last frame goes first.
-				if t.fill(false) {
-					continue
-				}
-				// Clear the flag before the caller looks at its state, so a
-				// change after that wakes us again.
-				t.nextWake.Store(now.Add(t.interval).UnixNano())
-				t.woken.Store(false)
-				return Event{Kind: EventWake}
-			}
-			if until.IsZero() || next.Before(until) {
-				_ = t.tty.SetReadDeadline(next)
-			}
+		if t.eof {
+			return Event{Kind: EventQuit}
 		}
-		t.fill(true)
+		if !due {
+			return Event{}
+		}
+		t.nextWake = time.Now().Add(t.interval)
+		t.wakePending = false
+		t.woken.Store(false)
+		return Event{Kind: EventWake}
 	}
+}
+
+// A zero deadline means no limit.
+func earlier(deadline, other time.Time) time.Time {
+	if deadline.IsZero() || other.Before(deadline) {
+		return other
+	}
+	return deadline
 }
 
 func (t *Term) input(now time.Time) (Event, bool) {
